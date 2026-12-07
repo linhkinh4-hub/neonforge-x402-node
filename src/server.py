@@ -11,6 +11,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
+from a2a_mcp_http import build_a2a_agent_card, handle_http_mcp_request
 from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
 from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
 from analyzer_market import compute_crypto_indicators
@@ -19,7 +20,9 @@ from analyzer_solana import audit_solana_token_risk
 from analyzer_web import audit_web_geo, extract_clean_doc
 from config import append_ledger, load_config, read_recent_ledger
 from openapi_spec import FAVICON_SVG, ROUTE_SPECS, build_openapi_spec, format_usdc_str
-from ui_catalog import build_catalog, render_dashboard_html
+from telegram_bot import handle_telegram_webhook
+from terminal_ui import get_cached_radar, get_cached_token_preview, render_alpha_terminal_html
+from ui_catalog import build_catalog
 from x402_protocol import PayAIFacilitatorClient
 
 LOGGER = logging.getLogger("x402-node.server")
@@ -152,7 +155,11 @@ class X402RequestHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(FAVICON_SVG.encode("utf-8"))))
             self._send_cors_headers()
             self.end_headers()
-        elif path in {"/", "/health", "/openapi.json", "/.well-known/x402", "/v1/catalog", "/llms.txt"}:
+        elif path in {
+            "/", "/health", "/openapi.json", "/.well-known/x402",
+            "/.well-known/agent.json", "/.well-known/agent-card.json",
+            "/v1/catalog", "/llms.txt",
+        }:
             self.send_response(200)
             self._send_cors_headers()
             self.end_headers()
@@ -164,19 +171,35 @@ class X402RequestHandler(BaseHTTPRequestHandler):
         self.send_response(204)
         self._send_cors_headers()
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, PAYMENT-SIGNATURE, X-PAYMENT")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, PAYMENT-SIGNATURE, X-PAYMENT, X-Telegram-Bot-Api-Secret-Token")
         self.end_headers()
+
+    def _serve_preview_api(self, path: str) -> None:
+        if path == "/api/preview/radar":
+            self._send_json(200, get_cached_radar())
+            return
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        mint = (query.get("mint") or [""])[0]
+        try:
+            self._send_json(200, get_cached_token_preview(mint))
+        except ValueError as exc:
+            self._send_json(400, {"error": str(exc)})
+        except Exception as exc:
+            self._send_json(502, {"error": str(exc)})
 
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0]
         if path in ROUTE_HANDLERS:
             self._handle_paid_route(path, "GET")
             return
+        if path in {"/api/preview/radar", "/api/preview/token"}:
+            self._serve_preview_api(path)
+            return
         cfg = self.server.node_config
         base_url = self._req_base_url()
         evm_pay_to = self.server.x402.pay_to_evm
         if path == "/":
-            self._send_text(200, "text/html", render_dashboard_html(cfg, evm_pay_to, read_recent_ledger(12)))
+            self._send_text(200, "text/html", render_alpha_terminal_html(cfg, evm_pay_to, read_recent_ledger(8)))
         elif path == "/health":
             self._send_json(200, {"status": "ok", "solana_pay_to": cfg["pay_to_solana"], "evm_pay_to": evm_pay_to, "facilitator_url": cfg["facilitator_url"], "endpoints": len(ROUTE_HANDLERS)})
         elif path == "/openapi.json":
@@ -185,8 +208,10 @@ class X402RequestHandler(BaseHTTPRequestHandler):
             self._send_bytes(200, "image/svg+xml", FAVICON_SVG.encode("utf-8"))
         elif path in {"/.well-known/x402", "/v1/catalog"}:
             self._send_json(200, build_catalog(cfg, base_url, evm_pay_to))
+        elif path in {"/.well-known/agent.json", "/.well-known/agent-card.json"}:
+            self._send_json(200, build_a2a_agent_card(cfg, base_url))
         elif path == "/llms.txt":
-            lines = [f"# {cfg.get('service_name')}", f"OpenAPI: {base_url}/openapi.json", f"PayTo (Solana USDC): {cfg['pay_to_solana']}"]
+            lines = [f"# {cfg.get('service_name')}", f"OpenAPI: {base_url}/openapi.json", f"A2A: {base_url}/.well-known/agent.json", f"MCP: {base_url}/mcp", f"PayTo (Solana USDC): {cfg['pay_to_solana']}"]
             if evm_pay_to:
                 lines.append(f"PayTo (Base USDC): {evm_pay_to}")
             lines += [f"- GET|POST {p}: {format_usdc_str(int(cfg['pricing_micro_usdc'].get(p, 5000)))} USDC — {s['description']}" for p, s in ROUTE_SPECS.items()]
@@ -196,6 +221,18 @@ class X402RequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = self.path.split("?", 1)[0]
+        if path == "/mcp":
+            length = int(self.headers.get("Content-Length", "0"))
+            raw_body = self.rfile.read(min(length, 65536)).decode("utf-8") if length > 0 else "{}"
+            code, body, hdrs = handle_http_mcp_request(raw_body, self.headers, self.server.x402, self.server.node_config, self._req_base_url())
+            self._send_json(code, body, hdrs)
+            return
+        if path == "/webhook/telegram":
+            length = int(self.headers.get("Content-Length", "0"))
+            raw_body = self.rfile.read(min(length, 65536)).decode("utf-8") if length > 0 else "{}"
+            code, body = handle_telegram_webhook(raw_body, self.headers)
+            self._send_json(code, body)
+            return
         if path not in ROUTE_HANDLERS:
             self._send_json(404, {"error": f"Unknown POST route: {path}"})
             return

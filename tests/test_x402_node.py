@@ -200,6 +200,68 @@ class TestNeonForgeX402Node(unittest.TestCase):
         self.assertIn("get_jupiter_quote", tool_names)
         self.assertIn("audit_solana_whales", tool_names)
 
+    def test_a2a_remote_mcp_terminal_and_telegram_webhook(self) -> None:
+        cfg = load_config()
+        srv = X402Server(("127.0.0.1", 0), cfg)
+        thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = srv.base_url
+            with urllib.request.urlopen(f"{base}/.well-known/agent.json", timeout=5) as r:
+                card = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(card["schemaVersion"], "1.0")
+                self.assertEqual(len(card["skills"]), 12)
+
+            with urllib.request.urlopen(f"{base}/", timeout=5) as r:
+                html_body = r.read().decode("utf-8")
+                self.assertIn("NeonForge Alpha Terminal", html_body)
+
+            for method_name, check_fn in (
+                ("initialize", lambda d: self.assertEqual(d["result"]["serverInfo"]["name"], "neonforge-x402-mcp")),
+                ("tools/list", lambda d: self.assertEqual(len(d["result"]["tools"]), 12)),
+            ):
+                req = urllib.request.Request(
+                    f"{base}/mcp",
+                    data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method_name, "params": {}}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    check_fn(json.loads(r.read().decode("utf-8")))
+
+            paid_req = urllib.request.Request(
+                f"{base}/mcp",
+                data=json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "solana_ping", "arguments": {}}}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(paid_req, timeout=8)
+            self.assertEqual(ctx.exception.code, 402)
+            self.assertIsNotNone(ctx.exception.headers.get("PAYMENT-REQUIRED"))
+
+            tg_req = urllib.request.Request(
+                f"{base}/webhook/telegram",
+                data=json.dumps({"message": {"chat": {"id": 123}, "text": "/rug DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"}}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(tg_req, timeout=15) as r:
+                tg_res = json.loads(r.read().decode("utf-8"))
+                self.assertTrue(tg_res["ok"])
+                self.assertIn("Verdict:", tg_res["reply_preview"])
+                self.assertIn("jup.ag/swap", tg_res["buttons"][0][0]["url"])
+
+            with urllib.request.urlopen(f"{base}/api/preview/radar", timeout=15) as r:
+                radar = json.loads(r.read().decode("utf-8"))
+                self.assertIn("polymarket", radar)
+                self.assertIn("trending", radar)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            thread.join(timeout=3)
+
 
 if __name__ == "__main__":
     unittest.main()

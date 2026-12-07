@@ -1,10 +1,12 @@
-# NeonForge x402 Node — Polymarket Edge, Jupiter V6 & Solana Intelligence APIs
+# NeonForge Alpha Terminal — x402 v2, Remote HTTP MCP, Google A2A & Telegram Signal Bot
 
-Zero-dependency Python 3.12 **x402 v2** (`HTTP 402 Payment Required`) + OpenAPI 3.1 + stdio MCP server settling micro-payments via **PayAI Facilitator** (`https://facilitator.payai.network`) straight to `HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz`.
+Zero-dependency Python 3.12 **Triple-Protocol Agent Hub** (`x402 v2` + Streamable HTTP `MCP` + `Google A2A v1.0`) + live **Alpha Terminal UI** + built-in **Telegram Signal Bot** with Jupiter Referral Fee attribution, settling USDC via **PayAI Facilitator** straight to `HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz`.
 
-- **Live Service:** https://neonforge-x402-node.onrender.com
-- **x402scan Listing:** https://www.x402scan.com/server/3ae136cf-fa74-4333-a12d-290a40ceb535
-- **OpenAPI 3.1 Spec:** https://neonforge-x402-node.onrender.com/openapi.json
+- **Live Alpha Terminal:** https://neonforge-x402-node.onrender.com
+- **x402scan (26/26):** https://www.x402scan.com/server/3ae136cf-fa74-4333-a12d-290a40ceb535
+- **OpenAPI 3.1:** https://neonforge-x402-node.onrender.com/openapi.json
+- **A2A Agent Card:** https://neonforge-x402-node.onrender.com/.well-known/agent.json
+- **Remote HTTP MCP:** `POST https://neonforge-x402-node.onrender.com/mcp`
 
 ## Paid Endpoints (`12` Tools / `26` Total Routes, `0` LLM Token Cost)
 | Route | Price (USDC) | Purpose |
@@ -21,14 +23,13 @@ Zero-dependency Python 3.12 **x402 v2** (`HTTP 402 Payment Required`) + OpenAPI 
 | `GET/POST /v1/solana/token-risk` | `0.01` | Real-time RugCheck + DexScreener SPL rug-risk verdict |
 | `GET/POST /v1/audit/web-geo` | `0.01` | SEO, AI-discovery (`llms.txt`/JSON-LD) & security headers |
 | `GET/POST /v1/audit/github-repo` | `0.015` | Anti-honeypot, star-farming & GitHub bounty health check |
-| `GET /health` · `GET /openapi.json` · `GET /llms.txt` | Free | Health, OpenAPI 3.1 spec & agent discovery guide |
+| `GET /health` · `/.well-known/agent.json` · `/llms.txt` | Free | Health, Google A2A card & agent discovery guide |
 
-## Run & Verify Locally
-```bash
-python3 -m unittest discover -s tests -v
-npx -y @agentcash/discovery https://neonforge-x402-node.onrender.com -v
-```
-
-## Optional Multi-Chain (Zero-Deposit Base USDC) & GitHub Rate Limit
-- Set `EVM_PAY_TO=0x...` in Render **Environment** to accept **Base mainnet USDC** (`eip155:8453`) alongside Solana mainnet USDC (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`).
-- Set `GITHUB_TOKEN` (read-only PAT) in Render **Environment** to raise `/v1/audit/github-repo` from 60 to 5,000 req/hr.
+## 30-Second Telegram Signal Bot + Jupiter Referral Fee Setup
+1. Create a bot with `@BotFather` and set `TELEGRAM_BOT_TOKEN` (+ optional `TELEGRAM_WEBHOOK_SECRET` and `JUPITER_REFERRAL_ACCOUNT`) in Render **Environment**.
+2. Point the webhook to Render:
+   ```bash
+   curl -X POST "https://api.telegram.org/bot<TOKEN>/setWebhook" \
+     -d "url=https://neonforge-x402-node.onrender.com/webhook/telegram"
+   ```
+3. Commands: `/rug <mint>`, `/whales <mint>`, `/poly [kw]`, `/quote <SOL> <USDC>`, `/ta <SOL>`, `/trending`.
