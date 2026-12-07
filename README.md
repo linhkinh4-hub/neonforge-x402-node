@@ -1,42 +1,31 @@
-# NeonForge x402 Node — Solana USDC Autonomous M2M Service
+# NeonForge x402 Node — Solana & Base USDC Autonomous Agent APIs
 
-Zero-dependency Python 3.12 HTTP `402 Payment Required` (x402) service + stdio MCP bridge settling Solana mainnet USDC per tool call via **PayAI Facilitator** (`https://facilitator.payai.network`) straight to `HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz`.
+Zero-dependency Python 3.12 **x402 v2** (`HTTP 402 Payment Required`) + OpenAPI 3.1 + stdio MCP server settling micro-payments via **PayAI Facilitator** (`https://facilitator.payai.network`) straight to `HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz`.
 
-## Endpoints (Solana USDC · 0 LLM Token Cost on Execution)
-| Route | Price | Purpose |
+- **Live Service:** https://neonforge-x402-node.onrender.com
+- **x402scan Listing:** https://www.x402scan.com/server/3ae136cf-fa74-4333-a12d-290a40ceb535
+- **OpenAPI 3.1 Spec:** https://neonforge-x402-node.onrender.com/openapi.json
+
+## Paid Endpoints (`GET` + `POST`, `0` LLM Token Cost)
+| Route | Price (USDC) | Purpose |
 |---|---|---|
-| `POST /v1/audit/web-geo` | `0.02 USDC` | SEO, AI-search (`llms.txt`, JSON-LD), and security header audit |
-| `POST /v1/audit/github-repo` | `0.03 USDC` | Anti-honeypot, star-farming, and bounty-health inspection |
-| `POST /v1/extract/clean-doc` | `0.02 USDC` | Token-efficient HTML-to-Markdown + link extraction |
-| `POST /v1/solana/token-risk` | `0.02 USDC` | Flagship live RugCheck + DexScreener Solana SPL risk verdict |
-| `GET /.well-known/x402` | Free | Machine-readable x402 discovery catalog |
-| `GET /llms.txt` | Free | Agent discovery guide |
+| `GET/POST /v1/ping` | `0.001` | x402 connectivity ping + live Solana mainnet slot |
+| `GET/POST /v1/solana/wallet-intel` | `0.005` | Wallet SOL/USDC balances, ATA status, SPL count & tier |
+| `GET/POST /v1/solana/trending` | `0.005` | Live DexScreener top boosted Solana tokens + liquidity/volume |
+| `GET/POST /v1/solana/tx-decode` | `0.005` | Decode Solana tx status, invoked programs & balance deltas |
+| `GET/POST /v1/crypto/indicators` | `0.005` | Live OHLCV EMA9/21, RSI14, MACD & trend signal |
+| `GET/POST /v1/extract/clean-doc` | `0.005` | Token-efficient HTML-to-Markdown + link extraction |
+| `GET/POST /v1/solana/token-risk` | `0.01` | Real-time RugCheck + DexScreener SPL rug-risk verdict |
+| `GET/POST /v1/audit/web-geo` | `0.01` | SEO, AI-discovery (`llms.txt`/JSON-LD) & security headers |
+| `GET/POST /v1/audit/github-repo` | `0.015` | Anti-honeypot, star-farming & GitHub bounty health check |
+| `GET /health` · `GET /openapi.json` · `GET /llms.txt` | Free | Health, OpenAPI 3.1 spec, & agent discovery guide |
 
-## Local Verification
+## Run & Verify Locally
 ```bash
 python3 -m unittest discover -s tests -v
+npx -y @agentcash/discovery https://neonforge-x402-node.onrender.com -v
 ```
 
-## Deploy Free 24/7 (Separate from Đọc Dạo)
-
-### Option A: Render Free Tier (Recommended, Blueprint `render.yaml` Included)
-1. Push `_sandbox/auto-revenue-lab/` to its own public GitHub repo (`.gitignore` already excludes `*.env`).
-2. On https://dashboard.render.com → **New +** → **Blueprint** (or **Web Service**) → select the repo.
-3. Render reads `render.yaml` automatically (`startCommand: python3 src/server.py --host 0.0.0.0 --port $PORT`, `healthCheckPath: /health`).
-4. In Render **Environment**, add `GITHUB_TOKEN` (read-only fine-grained PAT) so `/v1/audit/github-repo` gets 5,000 req/hr.
-5. *(Optional anti-sleep)* Ping `https://<your-app>.onrender.com/health` every 14 min via UptimeRobot free plan.
-
-### Option B: Fly.io (`Dockerfile` Included)
-```bash
-fly launch --no-deploy
-fly secrets set GITHUB_TOKEN="github_pat_..."
-fly deploy
-```
-
-## Register & Verify on PayAI / x402 Bazaar
-1. **CRITICAL Phantom Wallet Check:** Ensure `HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz` has an initialized **Solana USDC Associated Token Account (ATA)** (hold/swap even `0.01 USDC` once in Phantom so the ATA exists on-chain).
-2. PayAI provides **1,000 free facilitator settlements/verifications** at `https://facilitator.payai.network` with no API key required. Once a client pays/settles an x402 request with `extensions.bazaar`, PayAI indexes it automatically; verify with:
-   ```bash
-   curl "https://facilitator.payai.network/discovery/resources?type=http" | grep -i onrender
-   ```
-3. Manage merchant analytics / API keys at `https://payai.network` and list `src/mcp_bridge.py` on `mcp.so` / Smithery.
+## Optional Multi-Chain (Zero-Deposit Base USDC) & GitHub Rate Limit
+- Set `EVM_PAY_TO=0x...` in Render **Environment** to accept **Base mainnet USDC** (`eip155:8453`) alongside Solana mainnet USDC (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`).
+- Set `GITHUB_TOKEN` (read-only PAT) in Render **Environment** to raise `/v1/audit/github-repo` from 60 to 5,000 req/hr.

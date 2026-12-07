@@ -1,10 +1,9 @@
-"""NeonForge x402 HTTP server: x402 v2 Solana/Base USDC API + OpenAPI 3.1 + telemetry UI."""
+"""NeonForge x402 HTTP server: 9 Solana/crypto & web audit endpoints (x402 v2)."""
 
 from __future__ import annotations
 
 import argparse
 import base64
-import html
 import json
 import logging
 import os
@@ -12,89 +11,36 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
+from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
+from analyzer_market import compute_crypto_indicators
 from analyzer_repo import audit_github_repo
 from analyzer_solana import audit_solana_token_risk
 from analyzer_web import audit_web_geo, extract_clean_doc
 from config import append_ledger, load_config, read_recent_ledger
-from openapi_spec import FAVICON_SVG, ROUTE_SPECS, build_openapi_spec
+from openapi_spec import (
+    FAVICON_SVG,
+    ROUTE_SPECS,
+    build_catalog,
+    build_openapi_spec,
+    format_usdc_str,
+    render_dashboard_html,
+)
 from x402_protocol import PayAIFacilitatorClient
 
 LOGGER = logging.getLogger("x402-node.server")
 CORS_EXPOSE = "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE"
 
 ROUTE_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    "/v1/ping": lambda body: solana_ping(str(body.get("echo") or "")),
+    "/v1/solana/wallet-intel": lambda body: audit_solana_wallet(str(body.get("address") or "")),
+    "/v1/solana/trending": lambda body: get_solana_trending(int(body.get("limit") or 10)),
+    "/v1/solana/tx-decode": lambda body: decode_solana_tx(str(body.get("signature") or "")),
+    "/v1/crypto/indicators": lambda body: compute_crypto_indicators(str(body.get("symbol") or ""), str(body.get("interval") or "1h")),
+    "/v1/solana/token-risk": lambda body: audit_solana_token_risk(str(body.get("mint") or "")),
+    "/v1/extract/clean-doc": lambda body: extract_clean_doc(str(body.get("url") or "")),
     "/v1/audit/web-geo": lambda body: audit_web_geo(str(body.get("url") or "")),
     "/v1/audit/github-repo": lambda body: audit_github_repo(str(body.get("repo_url") or "")),
-    "/v1/extract/clean-doc": lambda body: extract_clean_doc(str(body.get("url") or "")),
-    "/v1/solana/token-risk": lambda body: audit_solana_token_risk(str(body.get("mint") or "")),
 }
-
-
-def _build_catalog(cfg: dict[str, Any], base_url: str, evm_pay_to: str | None) -> dict[str, Any]:
-    """Generate machine-readable x402 v2 service catalog for agent discovery."""
-    pricing = cfg.get("pricing_micro_usdc", {})
-    clean_base = base_url.rstrip("/")
-    services = []
-    for path, spec in ROUTE_SPECS.items():
-        amount = int(pricing.get(path, 20000))
-        field = str(spec["field"])
-        services.append(
-            {
-                "endpoint": path,
-                "methods": ["GET", "POST"],
-                "description": spec["description"],
-                "input_schema": {"type": "object", "required": [field], "properties": {field: {"type": "string"}}},
-                "price_micro_usdc": amount,
-                "price_usdc": round(amount / 1_000_000, 6),
-                "network": cfg.get("network_v2", "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"),
-                "asset": cfg.get("asset_mint"),
-                "pay_to": cfg.get("pay_to_solana"),
-                "facilitator": cfg.get("facilitator_url"),
-            }
-        )
-    return {
-        "name": cfg.get("service_name", "NeonForge x402 Node"),
-        "version": 1,
-        "x402Version": 2,
-        "base_url": clean_base,
-        "openapi": f"{clean_base}/openapi.json",
-        "solana_pay_to": cfg.get("pay_to_solana"),
-        "evm_pay_to": evm_pay_to,
-        "facilitator_url": cfg.get("facilitator_url"),
-        "resources": [f"{clean_base}{path}" for path in ROUTE_SPECS],
-        "services": services,
-    }
-
-
-def _render_dashboard_html(cfg: dict[str, Any], evm_pay_to: str | None) -> str:
-    """Render minimal dark-theme HTML telemetry & x402 endpoint overview."""
-    events = read_recent_ledger(12)
-    rows = "".join(
-        f"<tr><td>{html.escape(str(e.get('ts', '')))}</td>"
-        f"<td>{html.escape(str(e.get('event', '')))}</td>"
-        f"<td>{html.escape(str(e.get('route', '')))}</td>"
-        f"<td>{html.escape(str(e.get('amount_micro_usdc', e.get('target', ''))))}</td></tr>"
-        for e in events
-    ) or "<tr><td colspan='4'>No x402 events recorded yet.</td></tr>"
-    endpoints = "".join(
-        f"<li><code>GET|POST {html.escape(p)}</code> — {int(cfg['pricing_micro_usdc'].get(p, 20000))/1e6:.4f} USDC: {html.escape(str(s['description']))}</li>"
-        for p, s in ROUTE_SPECS.items()
-    )
-    evm_part = f" | Base EVM: <code>{html.escape(evm_pay_to)}</code>" if evm_pay_to else ""
-    return (
-        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
-        "<link rel='icon' type='image/svg+xml' href='/favicon.svg'>"
-        f"<title>{html.escape(str(cfg.get('service_name', 'NeonForge x402')))}</title>"
-        "<style>body{font-family:system-ui;background:#0f172a;color:#e2e8f0;max-width:860px;margin:2rem auto;padding:0 1rem}"
-        "code{background:#1e293b;padding:2px 6px;border-radius:4px}table{width:100%;border-collapse:collapse;margin-top:1rem}"
-        "th,td{border:1px solid #334155;padding:6px 10px;text-align:left;font-size:.9rem}a{color:#38bdf8}</style></head><body>"
-        f"<h1>{html.escape(str(cfg.get('service_name', 'NeonForge x402 Node')))}</h1>"
-        f"<p>Solana USDC: <code>{html.escape(cfg['pay_to_solana'])}</code>{evm_part} | Facilitator: <code>{html.escape(cfg['facilitator_url'])}</code></p>"
-        "<p>Discovery: <a href='/openapi.json'>/openapi.json</a> · <a href='/.well-known/x402'>/.well-known/x402</a> · "
-        "<a href='/llms.txt'>/llms.txt</a> · <a href='/health'>/health</a></p>"
-        f"<h2>Paid x402 v2 Endpoints</h2><ul>{endpoints}</ul>"
-        f"<h2>Recent Telemetry</h2><table><tr><th>UTC</th><th>Event</th><th>Route</th><th>Detail</th></tr>{rows}</table></body></html>"
-    )
 
 
 class X402RequestHandler(BaseHTTPRequestHandler):
@@ -149,10 +95,11 @@ class X402RequestHandler(BaseHTTPRequestHandler):
     def _handle_paid_route(self, path: str, method: str) -> None:
         spec = ROUTE_SPECS[path]
         field = str(spec["field"])
+        is_required = bool(spec.get("required", True))
         desc = str(spec["description"])
         cfg = self.server.node_config
         base_url = self._req_base_url()
-        amount_micro = int(cfg["pricing_micro_usdc"].get(path, 20000))
+        amount_micro = int(cfg["pricing_micro_usdc"].get(path, 5000))
 
         payment_hdr = self.headers.get("PAYMENT-SIGNATURE") or self.headers.get("X-PAYMENT")
         if not payment_hdr:
@@ -166,6 +113,7 @@ class X402RequestHandler(BaseHTTPRequestHandler):
                 field_desc=str(spec["field_desc"]),
                 sample=str(spec["sample"]),
                 example_output=spec["example_output"],
+                required_field=is_required,
             )
             append_ledger({"event": "402_challenge", "method": method, "route": path, "amount_micro_usdc": amount_micro})
             self._send_json(402, body_402, {"PAYMENT-REQUIRED": b64_hdr})
@@ -173,7 +121,7 @@ class X402RequestHandler(BaseHTTPRequestHandler):
 
         try:
             req_json = self._extract_input(method)
-            if not req_json.get(field):
+            if is_required and not req_json.get(field):
                 self._send_json(400, {"error": f"Missing required field '{field}'"})
                 return
             reqs = self.server.x402.build_payment_requirements(path, desc, amount_micro, base_url)
@@ -225,20 +173,20 @@ class X402RequestHandler(BaseHTTPRequestHandler):
         base_url = self._req_base_url()
         evm_pay_to = self.server.x402.pay_to_evm
         if path == "/":
-            self._send_text(200, "text/html", _render_dashboard_html(cfg, evm_pay_to))
+            self._send_text(200, "text/html", render_dashboard_html(cfg, evm_pay_to, read_recent_ledger(12)))
         elif path == "/health":
-            self._send_json(200, {"status": "ok", "solana_pay_to": cfg["pay_to_solana"], "evm_pay_to": evm_pay_to, "facilitator_url": cfg["facilitator_url"]})
+            self._send_json(200, {"status": "ok", "solana_pay_to": cfg["pay_to_solana"], "evm_pay_to": evm_pay_to, "facilitator_url": cfg["facilitator_url"], "endpoints": len(ROUTE_HANDLERS)})
         elif path == "/openapi.json":
             self._send_json(200, build_openapi_spec(cfg, base_url))
         elif path in {"/favicon.svg", "/favicon.ico"}:
             self._send_bytes(200, "image/svg+xml", FAVICON_SVG.encode("utf-8"))
         elif path in {"/.well-known/x402", "/v1/catalog"}:
-            self._send_json(200, _build_catalog(cfg, base_url, evm_pay_to))
+            self._send_json(200, build_catalog(cfg, base_url, evm_pay_to))
         elif path == "/llms.txt":
             lines = [f"# {cfg.get('service_name')}", f"OpenAPI: {base_url}/openapi.json", f"PayTo (Solana USDC): {cfg['pay_to_solana']}"]
             if evm_pay_to:
                 lines.append(f"PayTo (Base USDC): {evm_pay_to}")
-            lines += [f"- GET|POST {p}: {int(cfg['pricing_micro_usdc'].get(p, 20000))/1e6:.4f} USDC — {s['description']}" for p, s in ROUTE_SPECS.items()]
+            lines += [f"- GET|POST {p}: {format_usdc_str(int(cfg['pricing_micro_usdc'].get(p, 5000)))} USDC — {s['description']}" for p, s in ROUTE_SPECS.items()]
             self._send_text(200, "text/plain", "\n".join(lines) + "\n")
         else:
             self._send_json(404, {"error": f"Unknown GET route: {path}"})

@@ -107,6 +107,7 @@ class PayAIFacilitatorClient:
         field_desc: str,
         sample: str,
         example_output: dict[str, Any] | None,
+        required_field: bool = True,
     ) -> dict[str, Any]:
         """Build Bazaar discovery extension matching @agentcash/discovery extractSchemas2."""
         if method.upper() == "GET":
@@ -115,7 +116,9 @@ class PayAIFacilitatorClient:
         else:
             info_input = {"type": "http", "method": "POST", "bodyType": "json", "body": {input_field: sample}}
             input_key = "body"
-        input_prop = {"type": "object", "required": [input_field], "properties": {input_field: {"type": "string", "description": field_desc}}}
+        input_prop: dict[str, Any] = {"type": "object", "properties": {input_field: {"type": "string", "description": field_desc}}}
+        if required_field:
+            input_prop["required"] = [input_field]
         output_ex = example_output or {"ok": True, "route": route, "data": {}}
         return {
             "info": {"input": info_input, "output": {"type": "json", "example": output_ex}},
@@ -149,15 +152,17 @@ class PayAIFacilitatorClient:
         field_desc: str = "",
         sample: str = "",
         example_output: dict[str, Any] | None = None,
+        required_field: bool = True,
     ) -> tuple[dict[str, Any], str]:
         """Return (x402 v2 402 JSON body with Bazaar extension, base64 PAYMENT-REQUIRED header)."""
         accepts = self.build_payment_requirements(route, description, amount_micro, base_url)
+        ext = self._bazaar_extension(route, method, input_field, field_desc, sample, example_output, required_field=required_field)
         payload = {
             "x402Version": 2,
             "error": "Payment Required",
             "resource": {"url": f"{base_url.rstrip('/')}{route}", "description": description, "mimeType": "application/json"},
             "accepts": accepts,
-            "extensions": {"bazaar": self._bazaar_extension(route, method, input_field, field_desc, sample, example_output)},
+            "extensions": {"bazaar": ext},
         }
         encoded = base64.b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii")
         return payload, encoded
