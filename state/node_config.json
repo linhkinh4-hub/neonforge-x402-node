@@ -8,13 +8,16 @@
   "facilitator_url": "https://facilitator.payai.network",
   "pricing_micro_usdc": {
     "/v1/ping": 1000,
+    "/v1/solana/jupiter-quote": 5000,
     "/v1/solana/wallet-intel": 5000,
     "/v1/solana/trending": 5000,
     "/v1/solana/tx-decode": 5000,
     "/v1/crypto/indicators": 5000,
     "/v1/extract/clean-doc": 5000,
+    "/v1/solana/whale-holders": 10000,
     "/v1/solana/token-risk": 10000,
     "/v1/audit/web-geo": 10000,
+    "/v1/polymarket/edge": 15000,
     "/v1/audit/github-repo": 15000
   },
   "max_timeout_seconds": 60,

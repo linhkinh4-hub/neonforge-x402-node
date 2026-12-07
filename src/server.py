@@ -11,20 +11,15 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
+from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
 from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
 from analyzer_market import compute_crypto_indicators
 from analyzer_repo import audit_github_repo
 from analyzer_solana import audit_solana_token_risk
 from analyzer_web import audit_web_geo, extract_clean_doc
 from config import append_ledger, load_config, read_recent_ledger
-from openapi_spec import (
-    FAVICON_SVG,
-    ROUTE_SPECS,
-    build_catalog,
-    build_openapi_spec,
-    format_usdc_str,
-    render_dashboard_html,
-)
+from openapi_spec import FAVICON_SVG, ROUTE_SPECS, build_openapi_spec, format_usdc_str
+from ui_catalog import build_catalog, render_dashboard_html
 from x402_protocol import PayAIFacilitatorClient
 
 LOGGER = logging.getLogger("x402-node.server")
@@ -32,6 +27,14 @@ CORS_EXPOSE = "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE"
 
 ROUTE_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "/v1/ping": lambda body: solana_ping(str(body.get("echo") or "")),
+    "/v1/polymarket/edge": lambda body: get_polymarket_edge(int(body.get("limit") or 6), str(body.get("query") or "")),
+    "/v1/solana/jupiter-quote": lambda body: get_jupiter_quote(
+        str(body.get("input_mint") or ""),
+        str(body.get("output_mint") or "USDC"),
+        int(body.get("amount") or 1_000_000_000),
+        int(body.get("slippage_bps") or 50),
+    ),
+    "/v1/solana/whale-holders": lambda body: audit_solana_whales(str(body.get("mint") or "")),
     "/v1/solana/wallet-intel": lambda body: audit_solana_wallet(str(body.get("address") or "")),
     "/v1/solana/trending": lambda body: get_solana_trending(int(body.get("limit") or 10)),
     "/v1/solana/tx-decode": lambda body: decode_solana_tx(str(body.get("signature") or "")),

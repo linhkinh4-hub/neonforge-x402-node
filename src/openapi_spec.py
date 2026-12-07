@@ -1,8 +1,7 @@
-"""OpenAPI 3.1 specification, catalog builder, HTML dashboard, and SVG favicon."""
+"""OpenAPI 3.1 specification and SVG favicon for NeonForge x402 Node."""
 
 from __future__ import annotations
 
-import html
 import os
 from typing import Any
 
@@ -22,6 +21,39 @@ ROUTE_SPECS: dict[str, dict[str, Any]] = {
         "summary": "x402 micro-payment connectivity ping",
         "description": "Paid x402 smoke-test endpoint returning live Solana slot & UTC timestamp",
         "example_output": {"ok": True, "route": "/v1/ping", "data": {"pong": True, "solana_slot": 478617000, "echo": "hello"}},
+    },
+    "/v1/polymarket/edge": {
+        "field": "query",
+        "required": False,
+        "extra_fields": {"limit": "Number of top active markets to inspect (1-10, default 6)"},
+        "field_desc": "Optional keyword filter for active Polymarket markets (e.g. fed, btc, solana)",
+        "sample": "fed",
+        "summary": "Live Polymarket CLOB orderbook edge & spreads",
+        "description": "Live Polymarket active markets + CLOB orderbook spread_bps, top-5 depth, and bid/ask imbalance",
+        "example_output": {"ok": True, "route": "/v1/polymarket/edge", "data": {"count": 5, "markets": [{"spread_bps": 120.0, "edge_signal": "TIGHT_BOOK"}]}},
+    },
+    "/v1/solana/jupiter-quote": {
+        "field": "input_mint",
+        "required": True,
+        "extra_fields": {
+            "output_mint": "Output mint or symbol (default USDC)",
+            "amount": "Input amount in atomic units (default 1000000000)",
+            "slippage_bps": "Max slippage bps (default 50)",
+        },
+        "field_desc": "Input Solana SPL mint or ticker symbol (e.g. SOL, USDC, BONK, JUP)",
+        "sample": "SOL",
+        "summary": "Live Jupiter V6 swap quote & slippage impact",
+        "description": "Real-time Jupiter V6 swap quote, DEX route plan hops, price impact pct, and slippage verdict",
+        "example_output": {"ok": True, "route": "/v1/solana/jupiter-quote", "data": {"out_amount": "60791180", "impact_verdict": "LOW_IMPACT"}},
+    },
+    "/v1/solana/whale-holders": {
+        "field": "mint",
+        "required": True,
+        "field_desc": "Solana SPL token mint address (base58)",
+        "sample": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "summary": "Solana SPL top whale concentration & insider risk",
+        "description": "Top-20 holder concentration (top1/top5/top10 pct) & insider holder exposure for a Solana SPL token",
+        "example_output": {"ok": True, "route": "/v1/solana/whale-holders", "data": {"top10_pct": 48.2, "whale_verdict": "MODERATE_WHALES"}},
     },
     "/v1/solana/wallet-intel": {
         "field": "address",
@@ -185,8 +217,8 @@ def build_openapi_spec(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
         "openapi": "3.1.0",
         "info": {
             "title": str(cfg.get("service_name", "NeonForge x402 Node")),
-            "version": "2.1.0",
-            "description": "Pay-per-call Solana intelligence, crypto indicators, and web audit APIs settled in USDC via PayAI x402.",
+            "version": "2.2.0",
+            "description": "Pay-per-call Polymarket edge, Jupiter V6 quotes, Solana intelligence, and web audit APIs settled in USDC via PayAI x402.",
             "contact": contact,
             "x-guidance": (
                 "Call paid endpoints via GET query param or POST JSON body. Unpaid calls return HTTP 402 with "
@@ -196,73 +228,3 @@ def build_openapi_spec(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
         "servers": [{"url": base_url.rstrip("/")}],
         "paths": paths,
     }
-
-
-def build_catalog(cfg: dict[str, Any], base_url: str, evm_pay_to: str | None) -> dict[str, Any]:
-    """Generate machine-readable x402 v2 service catalog for agent discovery."""
-    pricing = cfg.get("pricing_micro_usdc", {})
-    clean_base = base_url.rstrip("/")
-    services = []
-    for path, spec in ROUTE_SPECS.items():
-        amount = int(pricing.get(path, 5000))
-        field = str(spec["field"])
-        schema: dict[str, Any] = {"type": "object", "properties": {field: {"type": "string"}}}
-        if spec.get("required", True):
-            schema["required"] = [field]
-        services.append(
-            {
-                "endpoint": path,
-                "methods": ["GET", "POST"],
-                "description": spec["description"],
-                "input_schema": schema,
-                "price_micro_usdc": amount,
-                "price_usdc": float(format_usdc_str(amount)),
-                "network": cfg.get("network_v2", "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"),
-                "asset": cfg.get("asset_mint"),
-                "pay_to": cfg.get("pay_to_solana"),
-                "facilitator": cfg.get("facilitator_url"),
-            }
-        )
-    return {
-        "name": cfg.get("service_name", "NeonForge x402 Node"),
-        "version": 1,
-        "x402Version": 2,
-        "base_url": clean_base,
-        "openapi": f"{clean_base}/openapi.json",
-        "solana_pay_to": cfg.get("pay_to_solana"),
-        "evm_pay_to": evm_pay_to,
-        "facilitator_url": cfg.get("facilitator_url"),
-        "resources": [f"{clean_base}{path}" for path in ROUTE_SPECS],
-        "services": services,
-    }
-
-
-def render_dashboard_html(cfg: dict[str, Any], evm_pay_to: str | None, events: list[dict[str, Any]]) -> str:
-    """Render minimal dark-theme HTML telemetry & x402 endpoint overview."""
-    pricing = cfg.get("pricing_micro_usdc", {})
-    rows = "".join(
-        f"<tr><td>{html.escape(str(e.get('ts', '')))}</td>"
-        f"<td>{html.escape(str(e.get('event', '')))}</td>"
-        f"<td>{html.escape(str(e.get('route', '')))}</td>"
-        f"<td>{html.escape(str(e.get('amount_micro_usdc', e.get('target', ''))))}</td></tr>"
-        for e in events
-    ) or "<tr><td colspan='4'>No x402 events recorded yet.</td></tr>"
-    endpoints = "".join(
-        f"<li><code>GET|POST {html.escape(p)}</code> — {format_usdc_str(int(pricing.get(p, 5000)))} USDC: {html.escape(str(s['description']))}</li>"
-        for p, s in ROUTE_SPECS.items()
-    )
-    evm_part = f" | Base EVM: <code>{html.escape(evm_pay_to)}</code>" if evm_pay_to else ""
-    return (
-        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
-        "<link rel='icon' type='image/svg+xml' href='/favicon.svg'>"
-        f"<title>{html.escape(str(cfg.get('service_name', 'NeonForge x402')))}</title>"
-        "<style>body{font-family:system-ui;background:#0f172a;color:#e2e8f0;max-width:860px;margin:2rem auto;padding:0 1rem}"
-        "code{background:#1e293b;padding:2px 6px;border-radius:4px}table{width:100%;border-collapse:collapse;margin-top:1rem}"
-        "th,td{border:1px solid #334155;padding:6px 10px;text-align:left;font-size:.9rem}a{color:#38bdf8}</style></head><body>"
-        f"<h1>{html.escape(str(cfg.get('service_name', 'NeonForge x402 Node')))}</h1>"
-        f"<p>Solana USDC: <code>{html.escape(cfg['pay_to_solana'])}</code>{evm_part} | Facilitator: <code>{html.escape(cfg['facilitator_url'])}</code></p>"
-        "<p>Discovery: <a href='/openapi.json'>/openapi.json</a> · <a href='/.well-known/x402'>/.well-known/x402</a> · "
-        "<a href='/llms.txt'>/llms.txt</a> · <a href='/health'>/health</a></p>"
-        f"<h2>Paid x402 v2 Endpoints (9 Tools / 18 Paid Routes)</h2><ul>{endpoints}</ul>"
-        f"<h2>Recent Telemetry</h2><table><tr><th>UTC</th><th>Event</th><th>Route</th><th>Detail</th></tr>{rows}</table></body></html>"
-    )
