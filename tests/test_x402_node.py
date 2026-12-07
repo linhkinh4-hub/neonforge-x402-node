@@ -22,6 +22,7 @@ from analyzer_market import compute_crypto_indicators
 from analyzer_repo import audit_github_repo
 from analyzer_solana import audit_solana_token_risk
 from analyzer_web import audit_web_geo, extract_clean_doc
+from broadcast_alpha import build_alpha_digest
 from config import load_config
 from server import ROUTE_HANDLERS, X402Server
 from ssrf_guard import validate_public_http_url
@@ -261,6 +262,11 @@ class TestNeonForgeX402Node(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
             thread.join(timeout=3)
+
+    def test_broadcast_alpha_digest_dry_run(self) -> None:
+        text, buttons = build_alpha_digest()
+        self.assertIn("NeonForge 4h Alpha Radar", text)
+        self.assertTrue(buttons and "jup.ag/swap" in buttons[0][1]["url"])
 
 
 if __name__ == "__main__":

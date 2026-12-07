@@ -1,0 +1,24 @@
+name: Broadcast NeonForge Alpha Digest
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+jobs:
+  broadcast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run 4h Telegram Alpha Broadcaster
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          JUPITER_REFERRAL_ACCOUNT: ${{ secrets.JUPITER_REFERRAL_ACCOUNT }}
+          JUPITER_FEE_BPS: ${{ secrets.JUPITER_FEE_BPS }}
+        run: python3 src/broadcast_alpha.py
