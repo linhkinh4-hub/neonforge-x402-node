@@ -178,3 +178,31 @@ def handle_telegram_webhook(raw_body: str, headers: Any) -> tuple[int, dict[str,
     if token and chat_id is not None:
         _send_telegram_message(token, chat_id, reply, keyboard)
     return 200, {"ok": True, "configured": bool(token), "reply_preview": reply[:400], "buttons": keyboard}
+
+
+def register_telegram_webhook_if_configured(base_url: str) -> bool:
+    """Register Telegram bot webhook on HTTPS Render startup when TELEGRAM_BOT_TOKEN is configured."""
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    clean_base = (base_url or "").strip().rstrip("/")
+    if not token or not clean_base.startswith("https://"):
+        return False
+
+    body: dict[str, Any] = {"url": f"{clean_base}/webhook/telegram", "drop_pending_updates": False}
+    secret = (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+    if secret:
+        body["secret_token"] = secret
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/setWebhook",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+        ok = bool(res.get("ok"))
+        LOGGER.info("Telegram webhook registered: ok=%s", ok)
+        return ok
+    except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+        LOGGER.warning("Telegram webhook registration failed: %s", type(exc).__name__)
+        return False

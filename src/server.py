@@ -7,6 +7,7 @@ import base64
 import json
 import logging
 import os
+import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
@@ -20,7 +21,7 @@ from analyzer_solana import audit_solana_token_risk
 from analyzer_web import audit_web_geo, extract_clean_doc
 from config import append_ledger, load_config, read_recent_ledger
 from openapi_spec import FAVICON_SVG, ROUTE_SPECS, build_openapi_spec, format_usdc_str
-from telegram_bot import handle_telegram_webhook
+from telegram_bot import handle_telegram_webhook, register_telegram_webhook_if_configured
 from terminal_ui import get_cached_radar, get_cached_token_preview, render_alpha_terminal_html
 from ui_catalog import build_catalog
 from x402_protocol import PayAIFacilitatorClient
@@ -262,6 +263,11 @@ def main() -> None:
     cfg = load_config()
     srv = X402Server((args.host, args.port), cfg)
     LOGGER.info("Listening on %s (Solana payTo=%s, EVM=%s)", srv.base_url, cfg["pay_to_solana"], srv.x402.pay_to_evm)
+    ext_url = (os.environ.get("RENDER_EXTERNAL_URL") or "").strip()
+    if not ext_url and os.environ.get("RENDER"):
+        ext_url = "https://neonforge-x402-node.onrender.com"
+    if ext_url:
+        threading.Thread(target=register_telegram_webhook_if_configured, args=(ext_url,), daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
