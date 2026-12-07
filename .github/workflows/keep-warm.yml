@@ -2,12 +2,13 @@ name: Keep NeonForge Node Warm
 
 on:
   schedule:
-    - cron: "*/12 * * * *"
+    - cron: "*/7 * * * *"
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - name: Ping Render health endpoint
-        run: curl -fsS --max-time 30 https://neonforge-x402-node.onrender.com/health > /dev/null
+        run: curl -fsS --retry 2 --retry-delay 3 --max-time 25 https://neonforge-x402-node.onrender.com/health > /dev/null

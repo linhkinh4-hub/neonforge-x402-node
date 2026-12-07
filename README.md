@@ -1,12 +1,34 @@
 # NeonForge Alpha Terminal — x402 v2, Remote HTTP MCP, Google A2A & Telegram Signal Bot
 
-Zero-dependency Python 3.12 **Triple-Protocol Agent Hub** (`x402 v2` + Streamable HTTP `MCP` + `Google A2A v1.0`) + live **Alpha Terminal UI** + built-in **Telegram Signal Bot** with Jupiter Referral Fee attribution, settling USDC via **PayAI Facilitator** straight to `HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz`.
+[![linhkinh4-hub/neonforge-x402-node MCP server](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node/badges/score.svg)](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node)
+
+Zero-dependency Python 3.12 **Triple-Protocol Agent Hub** (`x402 v2` + Streamable HTTP/Stdio `MCP` + `Google A2A v1.0`) + live **Alpha Terminal UI** + built-in **Telegram Signal Bot** with Jupiter Referral Fee attribution, settling USDC via **PayAI Facilitator** straight to **Solana** (`HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz`) and **Base (`eip155:8453`)** (`0xcd68b681d24ee2ac9a6c29b8b3226e640515c7bf`).
 
 - **Live Alpha Terminal:** https://neonforge-x402-node.onrender.com
 - **x402scan (26/26):** https://www.x402scan.com/server/3ae136cf-fa74-4333-a12d-290a40ceb535
+- **Glama MCP Server:** https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node
 - **OpenAPI 3.1:** https://neonforge-x402-node.onrender.com/openapi.json
 - **A2A Agent Card:** https://neonforge-x402-node.onrender.com/.well-known/agent.json
 - **Remote HTTP MCP:** `POST https://neonforge-x402-node.onrender.com/mcp`
+- **Telegram 4h Alpha Signal Channel:** https://t.me/neonforge_alpha_live (Bot: `@neonforge_alpha_x402_bot`)
+- **Apify Store Actor:** https://apify.com/rational_folder/neonforge-solana-polymarket-intel
+
+## Glama MCP Server & Online Inspector
+
+View tool schemas, check the quality score, or test tools interactively before installing via our [Glama MCP Server listing](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node) and [Glama MCP Inspector](https://glama.ai/mcp/inspector):
+
+- Browse all 12 Solana, Polymarket CLOB, Jupiter V6, Web GEO, and GitHub bounty-audit tools
+- Connect locally via stdio (`python3 src/mcp_bridge.py`) or remotely over Streamable HTTP (`https://neonforge-x402-node.onrender.com/mcp`)
+
+```json
+{
+  "mcpServers": {
+    "neonforge": {
+      "url": "https://neonforge-x402-node.onrender.com/mcp"
+    }
+  }
+}
+```
 
 ## Paid Endpoints (`12` Tools / `26` Total Routes, `0` LLM Token Cost)
 | Route | Price (USDC) | Purpose |

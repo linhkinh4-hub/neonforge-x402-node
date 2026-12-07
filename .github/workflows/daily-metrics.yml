@@ -1,0 +1,22 @@
+name: Daily Zero-Token Autonomy Metrics
+
+on:
+  schedule:
+    - cron: "15 1 * * *"
+  workflow_dispatch:
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run 0-token on-chain & channel report
+        run: |
+          python3 scripts/daily_autonomy_report.py
+          cat DAILY_AUTONOMY_LOG.md >> "$GITHUB_STEP_SUMMARY"

@@ -9,3 +9,5 @@ state/revenue_ledger.jsonl
 src/human_job_hunter.py
 grant_applications/
 apify_actor/
+DAILY_AUTONOMY_LOG.md
+state/autonomy_metrics.json
