@@ -1,0 +1,17 @@
+{
+  "service_name": "NeonForge x402 Node",
+  "network_v1": "solana",
+  "network_v2": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+  "asset_symbol": "USDC",
+  "asset_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "pay_to_solana": "HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz",
+  "facilitator_url": "https://facilitator.payai.network",
+  "pricing_micro_usdc": {
+    "/v1/audit/web-geo": 20000,
+    "/v1/audit/github-repo": 30000,
+    "/v1/extract/clean-doc": 20000,
+    "/v1/solana/token-risk": 20000
+  },
+  "max_timeout_seconds": 60,
+  "public_base_url": "http://127.0.0.1:8787"
+}

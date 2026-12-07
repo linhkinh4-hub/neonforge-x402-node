@@ -1,0 +1,9 @@
+*.env
+.env*
+__pycache__/
+*.pyc
+*.log
+job_drafts/
+state/latest_human_jobs.json
+state/revenue_ledger.jsonl
+src/human_job_hunter.py

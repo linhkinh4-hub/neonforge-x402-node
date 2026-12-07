@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: neonforge-x402-node
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 src/server.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GITHUB_TOKEN
+        sync: false
