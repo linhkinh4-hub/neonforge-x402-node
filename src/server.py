@@ -1,4 +1,4 @@
-"""NeonForge x402 HTTP server: 14 Solana/DeFi/EVM & web audit endpoints (x402 v2)."""
+"""NeonForge x402 HTTP server: 15 Solana/DeFi/EVM, brand & web audit endpoints (x402 v2 + RapidAPI/Zyla)."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from analyzer_repo import audit_github_repo
 from analyzer_solana import audit_solana_token_risk
 from analyzer_web import audit_web_geo, extract_clean_doc
 from config import append_ledger, load_config, read_recent_ledger
+from gateway_bridge import build_gateway_openapi_30, execute_gateway_route
 from near_ai_worker import handle_near_ai_webhook, start_near_ai_poller_if_configured
 from openapi_spec import FAVICON_SVG, ROUTE_SPECS, build_openapi_spec, format_usdc_str
 from telegram_bot import handle_telegram_webhook, register_telegram_webhook_if_configured
@@ -106,6 +107,10 @@ class X402RequestHandler(BaseHTTPRequestHandler):
         return parsed_json
 
     def _handle_paid_route(self, path: str, method: str) -> None:
+        gw_res = execute_gateway_route(self.headers, path, method, self._extract_input, ROUTE_HANDLERS)
+        if gw_res is not None:
+            self._send_json(gw_res[0], gw_res[1])
+            return
         spec = ROUTE_SPECS[path]
         field = str(spec["field"])
         is_required = bool(spec.get("required", True))
@@ -162,11 +167,7 @@ class X402RequestHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(FAVICON_SVG.encode("utf-8"))))
             self._send_cors_headers()
             self.end_headers()
-        elif path in {
-            "/", "/health", "/openapi.json", "/.well-known/x402",
-            "/.well-known/agent.json", "/.well-known/agent-card.json",
-            "/v1/catalog", "/llms.txt",
-        }:
+        elif path in {"/", "/health", "/openapi.json", "/rapidapi-openapi.json", "/.well-known/x402", "/.well-known/agent.json", "/.well-known/agent-card.json", "/v1/catalog", "/llms.txt"}:
             self.send_response(200)
             self._send_cors_headers()
             self.end_headers()
@@ -178,7 +179,7 @@ class X402RequestHandler(BaseHTTPRequestHandler):
         self.send_response(204)
         self._send_cors_headers()
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, PAYMENT-SIGNATURE, X-PAYMENT, X-Telegram-Bot-Api-Secret-Token")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, PAYMENT-SIGNATURE, X-PAYMENT, X-Telegram-Bot-Api-Secret-Token, X-RapidAPI-Proxy-Secret, X-Zyla-Proxy-Secret, X-NeonForge-Gateway-Secret")
         self.end_headers()
 
     def _serve_preview_api(self, path: str) -> None:
@@ -211,6 +212,9 @@ class X402RequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"status": "ok", "solana_pay_to": cfg["pay_to_solana"], "evm_pay_to": evm_pay_to, "facilitator_url": cfg["facilitator_url"], "endpoints": len(ROUTE_HANDLERS)})
         elif path == "/openapi.json":
             self._send_json(200, build_openapi_spec(cfg, base_url))
+        elif path == "/rapidapi-openapi.json":
+            bundle = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("bundle") or ["all"])[0]
+            self._send_json(200, build_gateway_openapi_30(cfg, base_url, bundle))
         elif path in {"/favicon.svg", "/favicon.ico"}:
             self._send_bytes(200, "image/svg+xml", FAVICON_SVG.encode("utf-8"))
         elif path in {"/.well-known/x402", "/v1/catalog"}:

@@ -9,7 +9,8 @@ Zero-dependency Python 3.12 **Triple-Protocol Agent Hub** (`x402 v2` + Streamabl
 - **x402scan (26/26):** https://www.x402scan.com/server/3ae136cf-fa74-4333-a12d-290a40ceb535
 - **Glama MCP Server:** https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node
 - **Glama Remote MCP Connector:** https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node
-- **OpenAPI 3.1:** https://neonforge-x402-node.onrender.com/openapi.json
+- **OpenAPI 3.1 (x402):** https://neonforge-x402-node.onrender.com/openapi.json
+- **OpenAPI 3.0.3 (RapidAPI / Zyla):** https://neonforge-x402-node.onrender.com/rapidapi-openapi.json (`?bundle=solana-defi` · `?bundle=brand-web` · `?bundle=all`)
 - **A2A Agent Card:** https://neonforge-x402-node.onrender.com/.well-known/agent.json
 - **Remote HTTP MCP:** `POST https://neonforge-x402-node.onrender.com/mcp`
 - **Telegram 4h Alpha Signal Channel:** https://t.me/neonforge_alpha_live (Bot: `@neonforge_alpha_x402_bot`)
@@ -19,7 +20,7 @@ Zero-dependency Python 3.12 **Triple-Protocol Agent Hub** (`x402 v2` + Streamabl
 
 View tool schemas, check the quality score, or test tools interactively before installing via our [Glama MCP Server listing](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node) and [Glama MCP Inspector](https://glama.ai/mcp/inspector):
 
-- Browse all 14 Solana, DeFiLlama TVL, EVM gas, Polymarket CLOB, Jupiter V6, Web GEO, and GitHub bounty-audit tools
+- Browse all 15 Solana, DeFiLlama TVL, EVM gas, Polymarket CLOB, Jupiter V6, Brand Availability, Web GEO, and GitHub bounty-audit tools
 - Connect locally via stdio (`python3 src/mcp_bridge.py`) or remotely over Streamable HTTP (`https://neonforge-x402-node.onrender.com/mcp`)
 
 ```json
@@ -32,7 +33,7 @@ View tool schemas, check the quality score, or test tools interactively before i
 }
 ```
 
-## Paid Endpoints (`14` Tools / `30` Total Routes, `0` LLM Token Cost)
+## Paid Endpoints (`15` Tools / `32` Total Routes, `0` LLM Token Cost)
 | Route | Price (USDC) | Purpose |
 |---|---|---|
 | `GET/POST /v1/ping` | `0.001` | x402 connectivity ping + live Solana mainnet slot |
@@ -49,6 +50,7 @@ View tool schemas, check the quality score, or test tools interactively before i
 | `GET/POST /v1/audit/github-repo` | `0.015` | Anti-honeypot, star-farming & GitHub bounty health check |
 | `GET/POST /v1/defi/protocol-tvl` | `0.002` | Live DeFiLlama protocol TVL, 1d/7d deltas & chain breakdown |
 | `GET/POST /v1/evm/gas-oracle` | `0.001` | Live EVM EIP-1559 base fee, priority tips & congestion verdict |
+| `GET/POST /v1/brand/check` | `0.005` | Live RDAP domains, handles, App Store & trademark links |
 | `GET /health` · `/.well-known/agent.json` · `/llms.txt` | Free | Health, Google A2A card & agent discovery guide |
 
 ## 30-Second Telegram Signal Bot + Jupiter Referral Fee Setup
