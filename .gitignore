@@ -11,3 +11,8 @@ grant_applications/
 apify_actor/
 DAILY_AUTONOMY_LOG.md
 state/autonomy_metrics.json
+brain/
+apify_factory/
+state/telemetry_state.json
+scripts/telemetry_collector.py
+scripts/dspy_prompt_lab.py

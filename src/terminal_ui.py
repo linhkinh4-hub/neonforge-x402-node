@@ -155,6 +155,7 @@ def render_alpha_terminal_html(cfg: dict[str, Any], evm_pay_to: str | None, even
         "<code>POST /mcp</code> (Streamable MCP) · <a href='/.well-known/x402'>x402 Catalog</a> · <a href='/llms.txt'>/llms.txt</a> · "
         "<a href='https://www.x402scan.com/server/3ae136cf-fa74-4333-a12d-290a40ceb535'>x402scan (26/26)</a> · "
         "<a href='https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node'>Glama MCP</a> · "
+        "<a href='https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node'>Glama Connector</a> · "
         "<a href='https://t.me/neonforge_alpha_live'>Telegram 4h Signal</a> · "
         "<a href='https://apify.com/rational_folder/neonforge-solana-polymarket-intel'>Apify Actor</a> · "
         "<a href='https://github.com/linhkinh4-hub/neonforge-x402-node'>GitHub</a></p>"

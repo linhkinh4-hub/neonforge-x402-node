@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.linhkinh4-hub/neonforge-x402-node",
+  "title": "NeonForge x402 Node",
+  "description": "Solana rug-check, whale concentration, Jupiter V6 quotes, Polymarket spreads & web GEO via x402.",
+  "version": "2.3.0",
+  "websiteUrl": "https://neonforge-x402-node.onrender.com",
+  "repository": {
+    "url": "https://github.com/linhkinh4-hub/neonforge-x402-node",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://neonforge-x402-node.onrender.com/mcp"
+    }
+  ]
+}
