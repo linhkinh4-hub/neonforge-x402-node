@@ -12,27 +12,13 @@ from openapi_spec import ROUTE_SPECS, format_usdc_str
 
 
 def build_a2a_agent_card(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
-    """Generate Google A2A v1.0 Agent Card JSON with 12 x402/MCP skills."""
+    """Generate Google A2A v1.0 Agent Card JSON with 14 x402/MCP skills."""
     clean_base = base_url.rstrip("/")
     pricing = cfg.get("pricing_micro_usdc", {})
-    route_by_name = {
-        "solana_ping": "/v1/ping",
-        "get_polymarket_edge": "/v1/polymarket/edge",
-        "get_jupiter_quote": "/v1/solana/jupiter-quote",
-        "audit_solana_whales": "/v1/solana/whale-holders",
-        "audit_solana_wallet": "/v1/solana/wallet-intel",
-        "get_solana_trending": "/v1/solana/trending",
-        "decode_solana_tx": "/v1/solana/tx-decode",
-        "compute_crypto_indicators": "/v1/crypto/indicators",
-        "extract_clean_doc": "/v1/extract/clean-doc",
-        "audit_solana_token_risk": "/v1/solana/token-risk",
-        "audit_web_geo": "/v1/audit/web-geo",
-        "audit_github_repo": "/v1/audit/github-repo",
-    }
     skills: list[dict[str, Any]] = []
     for spec in TOOL_SPECS:
         name = str(spec["name"])
-        route = route_by_name[name]
+        route = TOOL_DISPATCH[name][0]
         amount_micro = int(pricing.get(route, 5000))
         skills.append(
             {
@@ -48,7 +34,7 @@ def build_a2a_agent_card(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
     return {
         "schemaVersion": "1.0",
         "humanReadableId": "neonforge/x402-alpha-agent",
-        "agentVersion": "2.3.0",
+        "agentVersion": "2.4.0",
         "name": str(cfg.get("service_name", "NeonForge x402 Node")),
         "description": "Pay-per-call Solana intelligence, Polymarket CLOB orderbook edge, Jupiter V6 quotes & web audits via x402 v2, HTTP MCP, and A2A.",
         "provider": {"name": "NeonForge", "url": "https://github.com/linhkinh4-hub/neonforge-x402-node"},

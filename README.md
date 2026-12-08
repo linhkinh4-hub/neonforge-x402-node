@@ -19,7 +19,7 @@ Zero-dependency Python 3.12 **Triple-Protocol Agent Hub** (`x402 v2` + Streamabl
 
 View tool schemas, check the quality score, or test tools interactively before installing via our [Glama MCP Server listing](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node) and [Glama MCP Inspector](https://glama.ai/mcp/inspector):
 
-- Browse all 12 Solana, Polymarket CLOB, Jupiter V6, Web GEO, and GitHub bounty-audit tools
+- Browse all 14 Solana, DeFiLlama TVL, EVM gas, Polymarket CLOB, Jupiter V6, Web GEO, and GitHub bounty-audit tools
 - Connect locally via stdio (`python3 src/mcp_bridge.py`) or remotely over Streamable HTTP (`https://neonforge-x402-node.onrender.com/mcp`)
 
 ```json
@@ -32,7 +32,7 @@ View tool schemas, check the quality score, or test tools interactively before i
 }
 ```
 
-## Paid Endpoints (`12` Tools / `26` Total Routes, `0` LLM Token Cost)
+## Paid Endpoints (`14` Tools / `30` Total Routes, `0` LLM Token Cost)
 | Route | Price (USDC) | Purpose |
 |---|---|---|
 | `GET/POST /v1/ping` | `0.001` | x402 connectivity ping + live Solana mainnet slot |
@@ -47,6 +47,8 @@ View tool schemas, check the quality score, or test tools interactively before i
 | `GET/POST /v1/solana/token-risk` | `0.01` | Real-time RugCheck + DexScreener SPL rug-risk verdict |
 | `GET/POST /v1/audit/web-geo` | `0.01` | SEO, AI-discovery (`llms.txt`/JSON-LD) & security headers |
 | `GET/POST /v1/audit/github-repo` | `0.015` | Anti-honeypot, star-farming & GitHub bounty health check |
+| `GET/POST /v1/defi/protocol-tvl` | `0.002` | Live DeFiLlama protocol TVL, 1d/7d deltas & chain breakdown |
+| `GET/POST /v1/evm/gas-oracle` | `0.001` | Live EVM EIP-1559 base fee, priority tips & congestion verdict |
 | `GET /health` · `/.well-known/agent.json` · `/llms.txt` | Free | Health, Google A2A card & agent discovery guide |
 
 ## 30-Second Telegram Signal Bot + Jupiter Referral Fee Setup

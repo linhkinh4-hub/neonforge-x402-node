@@ -128,6 +128,25 @@ ROUTE_SPECS: dict[str, dict[str, Any]] = {
         "description": "Anti-honeypot, star-farming, and bounty-health inspection for a public GitHub repo",
         "example_output": {"ok": True, "route": "/v1/audit/github-repo", "data": {"repo": "owner/name", "verdict": "HEALTHY", "risk_flags": []}},
     },
+    "/v1/defi/protocol-tvl": {
+        "field": "protocol",
+        "required": True,
+        "extra_fields": {"chain": "Optional chain filter (e.g. Ethereum, Base, Arbitrum)"},
+        "field_desc": "DeFiLlama protocol slug (e.g. aave, uniswap, eigenlayer, lido)",
+        "sample": "aave",
+        "summary": "Live DeFi protocol TVL & chain breakdown",
+        "description": "Live DeFiLlama protocol TVL, 1d/7d deltas, borrowed/staking metrics, and top chain breakdown",
+        "example_output": {"ok": True, "route": "/v1/defi/protocol-tvl", "data": {"slug": "aave", "total_tvl_usd": 13800000000}},
+    },
+    "/v1/evm/gas-oracle": {
+        "field": "chain",
+        "required": False,
+        "field_desc": "EVM network: base, ethereum, arbitrum, optimism (default base)",
+        "sample": "base",
+        "summary": "Live EVM EIP-1559 gas & priority fee oracle",
+        "description": "Real-time EVM base fee, 25/50/75th priority fees, recommended max fees, and congestion verdict",
+        "example_output": {"ok": True, "route": "/v1/evm/gas-oracle", "data": {"chain": "base", "base_fee_gwei": 0.005, "congestion_verdict": "LOW"}},
+    },
 }
 
 
@@ -209,7 +228,7 @@ def build_openapi_spec(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
         paths[path] = _paid_path_item(path, spec, int(pricing.get(path, 5000)))
 
     contact: dict[str, str] = {"name": "NeonForge", "url": "https://github.com/linhkinh4-hub/neonforge-x402-node"}
-    email = (os.environ.get("CONTACT_EMAIL") or "").strip()
+    email = (os.environ.get("CONTACT_EMAIL") or str(cfg.get("contact_email") or "")).strip()
     if email:
         contact["email"] = email
 
@@ -217,8 +236,8 @@ def build_openapi_spec(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
         "openapi": "3.1.0",
         "info": {
             "title": str(cfg.get("service_name", "NeonForge x402 Node")),
-            "version": "2.2.0",
-            "description": "Pay-per-call Polymarket edge, Jupiter V6 quotes, Solana intelligence, and web audit APIs settled in USDC via PayAI x402.",
+            "version": "2.4.0",
+            "description": "Pay-per-call Polymarket edge, Jupiter V6 quotes, DeFiLlama TVL, EVM gas oracle, Solana intelligence, and web audit APIs settled in USDC via PayAI x402.",
             "contact": contact,
             "x-guidance": (
                 "Call paid endpoints via GET query param or POST JSON body. Unpaid calls return HTTP 402 with "

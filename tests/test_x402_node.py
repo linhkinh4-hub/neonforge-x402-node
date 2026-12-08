@@ -59,13 +59,15 @@ class TestNeonForgeX402Node(unittest.TestCase):
             with urllib.request.urlopen(f"{base}/health", timeout=5) as r:
                 health = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(health["status"], "ok")
-                self.assertEqual(health["endpoints"], 12)
+                self.assertEqual(health["endpoints"], 14)
 
             with urllib.request.urlopen(f"{base}/openapi.json", timeout=5) as r:
                 spec = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(spec["openapi"], "3.1.0")
-                self.assertEqual(len(spec["paths"]), 14)
+                self.assertEqual(spec["info"]["contact"]["email"], "linhkinh4@gmail.com")
+                self.assertEqual(len(spec["paths"]), 16)
                 self.assertEqual(spec["paths"]["/v1/ping"]["get"]["x-payment-info"]["price"]["amount"], "0.001")
+                self.assertEqual(spec["paths"]["/v1/defi/protocol-tvl"]["get"]["x-payment-info"]["price"]["amount"], "0.002")
                 self.assertEqual(spec["paths"]["/v1/polymarket/edge"]["get"]["x-payment-info"]["price"]["amount"], "0.015")
                 for route in ROUTE_HANDLERS:
                     self.assertIn("get", spec["paths"][route])
@@ -83,10 +85,12 @@ class TestNeonForgeX402Node(unittest.TestCase):
             with urllib.request.urlopen(f"{base}/.well-known/x402", timeout=5) as r:
                 catalog = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(catalog["x402Version"], 2)
-                self.assertEqual(len(catalog["services"]), 12)
+                self.assertEqual(len(catalog["services"]), 14)
 
             for method, path, body_bytes, expected_amt in (
                 ("GET", "/v1/ping", None, "1000"),
+                ("GET", "/v1/evm/gas-oracle", None, "1000"),
+                ("GET", "/v1/defi/protocol-tvl", None, "2000"),
                 ("GET", "/v1/polymarket/edge", None, "15000"),
                 ("GET", "/v1/solana/token-risk", None, "10000"),
                 ("POST", "/v1/audit/web-geo", b"", "10000"),
@@ -196,7 +200,9 @@ class TestNeonForgeX402Node(unittest.TestCase):
         )
         lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
         tool_names = [t["name"] for t in lines[1]["result"]["tools"]]
-        self.assertEqual(len(tool_names), 12)
+        self.assertEqual(len(tool_names), 14)
+        self.assertIn("get_defi_protocol_tvl", tool_names)
+        self.assertIn("get_evm_gas_oracle", tool_names)
         self.assertIn("get_polymarket_edge", tool_names)
         self.assertIn("get_jupiter_quote", tool_names)
         self.assertIn("audit_solana_whales", tool_names)
@@ -211,7 +217,7 @@ class TestNeonForgeX402Node(unittest.TestCase):
             with urllib.request.urlopen(f"{base}/.well-known/agent.json", timeout=5) as r:
                 card = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(card["schemaVersion"], "1.0")
-                self.assertEqual(len(card["skills"]), 12)
+                self.assertEqual(len(card["skills"]), 14)
 
             with urllib.request.urlopen(f"{base}/", timeout=5) as r:
                 html_body = r.read().decode("utf-8")
@@ -219,7 +225,7 @@ class TestNeonForgeX402Node(unittest.TestCase):
 
             for method_name, check_fn in (
                 ("initialize", lambda d: self.assertEqual(d["result"]["serverInfo"]["name"], "neonforge-x402-mcp")),
-                ("tools/list", lambda d: self.assertEqual(len(d["result"]["tools"]), 12)),
+                ("tools/list", lambda d: self.assertEqual(len(d["result"]["tools"]), 14)),
             ):
                 req = urllib.request.Request(
                     f"{base}/mcp",

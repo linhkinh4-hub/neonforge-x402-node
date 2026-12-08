@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
 from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
+from analyzer_defi import get_defi_protocol_tvl, get_evm_gas_oracle
 from analyzer_market import compute_crypto_indicators
 from analyzer_repo import audit_github_repo
 from analyzer_solana import audit_solana_token_risk
@@ -27,6 +28,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "audit_solana_token_risk", "description": "Live Solana SPL token RugCheck + DexScreener liquidity/sell-pressure verdict (0.01 USDC x402).", "inputSchema": {"type": "object", "properties": {"mint": {"type": "string"}}, "required": ["mint"]}},
     {"name": "audit_web_geo", "description": "Audit a public URL for SEO, AI-search GEO (llms.txt/JSON-LD) & security headers (0.01 USDC x402).", "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
     {"name": "audit_github_repo", "description": "Inspect a public GitHub repo for star-farming, synthetic mirrors & bounty health (0.015 USDC x402).", "inputSchema": {"type": "object", "properties": {"repo_url": {"type": "string"}}, "required": ["repo_url"]}},
+    {"name": "get_defi_protocol_tvl", "description": "Live DeFiLlama protocol TVL, 1d/7d change & top chain breakdown (0.002 USDC x402).", "inputSchema": {"type": "object", "properties": {"protocol": {"type": "string"}, "chain": {"type": "string"}}, "required": ["protocol"]}},
+    {"name": "get_evm_gas_oracle", "description": "Live EVM EIP-1559 base fee, slow/standard/fast priority fees & congestion verdict (0.001 USDC x402).", "inputSchema": {"type": "object", "properties": {"chain": {"type": "string"}}}},
 ]
 
 TOOL_DISPATCH: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
@@ -42,6 +45,8 @@ TOOL_DISPATCH: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]]
     "audit_solana_token_risk": ("/v1/solana/token-risk", lambda a: audit_solana_token_risk(str(a.get("mint") or ""))),
     "audit_web_geo": ("/v1/audit/web-geo", lambda a: audit_web_geo(str(a.get("url") or ""))),
     "audit_github_repo": ("/v1/audit/github-repo", lambda a: audit_github_repo(str(a.get("repo_url") or ""))),
+    "get_defi_protocol_tvl": ("/v1/defi/protocol-tvl", lambda a: get_defi_protocol_tvl(str(a.get("protocol") or ""), str(a.get("chain") or ""))),
+    "get_evm_gas_oracle": ("/v1/evm/gas-oracle", lambda a: get_evm_gas_oracle(str(a.get("chain") or "base"))),
 }
 
 
@@ -74,7 +79,7 @@ def handle_rpc(msg: dict[str, Any]) -> dict[str, Any] | None:
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "neonforge-x402-mcp", "version": "2.2.0"},
+                "serverInfo": {"name": "neonforge-x402-mcp", "version": "2.4.0"},
             },
         }
     if method == "tools/list":
