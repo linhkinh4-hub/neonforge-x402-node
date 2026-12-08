@@ -72,19 +72,9 @@ class PayAIFacilitatorClient:
         amount_micro: int,
         base_url: str,
     ) -> list[dict[str, Any]]:
-        """Build canonical x402 v2 accepts list (Solana USDC + optional Base USDC)."""
+        """Build canonical x402 v2 accepts list (Base USDC first when configured, then Solana USDC)."""
         del route, description, base_url
-        accepts: list[dict[str, Any]] = [
-            {
-                "scheme": "exact",
-                "network": self.network_v2,
-                "amount": str(amount_micro),
-                "asset": self.asset_mint,
-                "payTo": self.pay_to,
-                "maxTimeoutSeconds": self.max_timeout,
-                "extra": {"feePayer": self.get_solana_fee_payer()},
-            }
-        ]
+        accepts: list[dict[str, Any]] = []
         if self.pay_to_evm:
             accepts.append(
                 {
@@ -97,6 +87,17 @@ class PayAIFacilitatorClient:
                     "extra": {"name": "USD Coin", "version": "2", "assetTransferMethod": "eip3009"},
                 }
             )
+        accepts.append(
+            {
+                "scheme": "exact",
+                "network": self.network_v2,
+                "amount": str(amount_micro),
+                "asset": self.asset_mint,
+                "payTo": self.pay_to,
+                "maxTimeoutSeconds": self.max_timeout,
+                "extra": {"feePayer": self.get_solana_fee_payer()},
+            }
+        )
         return accepts
 
     def _bazaar_extension(

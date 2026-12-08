@@ -126,10 +126,11 @@ class TestNeonForgeX402Node(unittest.TestCase):
             client = PayAIFacilitatorClient(cfg)
             accepts = client.build_payment_requirements("/v1/ping", "test", 1000, "https://example.com")
             self.assertEqual(len(accepts), 2)
-            base_entry = accepts[1]
+            base_entry = accepts[0]
             self.assertEqual(base_entry["network"], BASE_MAINNET_NETWORK)
             self.assertEqual(base_entry["extra"]["name"], "USD Coin")
             self.assertEqual(base_entry["extra"]["version"], "2")
+            self.assertEqual(accepts[1]["network"], "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp")
 
             sol_hdr = base64.b64encode(json.dumps({"x402Version": 2, "accepted": {"network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"}}).encode()).decode()
             base_hdr = base64.b64encode(json.dumps({"x402Version": 2, "accepted": {"network": "eip155:8453"}}).encode()).decode()
