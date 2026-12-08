@@ -21,6 +21,7 @@ from analyzer_repo import audit_github_repo
 from analyzer_solana import audit_solana_token_risk
 from analyzer_web import audit_web_geo, extract_clean_doc
 from config import append_ledger, load_config, read_recent_ledger
+from near_ai_worker import handle_near_ai_webhook, start_near_ai_poller_if_configured
 from openapi_spec import FAVICON_SVG, ROUTE_SPECS, build_openapi_spec, format_usdc_str
 from telegram_bot import handle_telegram_webhook, register_telegram_webhook_if_configured
 from terminal_ui import get_cached_radar, get_cached_token_preview, render_alpha_terminal_html
@@ -237,6 +238,12 @@ class X402RequestHandler(BaseHTTPRequestHandler):
             code, body = handle_telegram_webhook(raw_body, self.headers)
             self._send_json(code, body)
             return
+        if path == "/webhook/near-ai":
+            length = int(self.headers.get("Content-Length", "0"))
+            raw_bytes = self.rfile.read(min(length, 262144)) if length > 0 else b"{}"
+            code, body = handle_near_ai_webhook(raw_bytes, self.headers)
+            self._send_json(code, body)
+            return
         if path not in ROUTE_HANDLERS:
             self._send_json(404, {"error": f"Unknown POST route: {path}"})
             return
@@ -271,6 +278,7 @@ def main() -> None:
         ext_url = "https://neonforge-x402-node.onrender.com"
     if ext_url:
         threading.Thread(target=register_telegram_webhook_if_configured, args=(ext_url,), daemon=True).start()
+    start_near_ai_poller_if_configured()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
