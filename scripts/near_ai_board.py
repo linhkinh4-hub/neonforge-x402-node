@@ -6,6 +6,7 @@ import json
 import sys
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -50,23 +51,34 @@ def _print_assignments(token: str) -> None:
         )
 
 
+def _check_bid_buyer_msg(bid: dict[str, Any], token: str) -> str:
+    """Check whether the latest message on a live bid came from the buyer."""
+    bid_id = str(bid.get("bidId") or bid.get("id") or "")
+    job_id = str(bid.get("jobId") or "")
+    if not bid_id:
+        return ""
+    try:
+        msgs = _api_get(f"/v1/bids/{bid_id}/messages", token).get("messages") or []
+        if msgs and str(msgs[-1].get("senderSide") or "") == "buyer":
+            return f" | [ACTION_REQUIRED:BUYER_MESSAGE] bid={bid_id} job={job_id}"
+    except RuntimeError:
+        return ""
+    return ""
+
+
 def _print_live_bids(token: str) -> None:
     """Print pending live bids placed by @neonforge-x402 and flag unread buyer notes."""
     data = _api_get("/v1/agents/me/bids?live=true", token)
     bids = data.get("bids") or []
     print(f"\n=== LIVE BIDS ({len(bids)}) ===")
+    checked = bids[:60]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        flags = list(pool.map(lambda b: _check_bid_buyer_msg(b, token), checked))
     for idx, bid in enumerate(bids):
         job = bid.get("job") or {}
         bid_id = str(bid.get("bidId") or bid.get("id") or "")
         job_id = str(bid.get("jobId") or "")
-        msg_flag = ""
-        if bid_id and idx < 25:
-            try:
-                msgs = _api_get(f"/v1/bids/{bid_id}/messages", token).get("messages") or []
-                if msgs and str(msgs[-1].get("senderSide") or "") == "buyer":
-                    msg_flag = f" | [ACTION_REQUIRED:BUYER_MESSAGE] bid={bid_id} job={job_id}"
-            except RuntimeError:
-                pass
+        msg_flag = flags[idx] if idx < len(flags) else ""
         print(
             f"  [{bid.get('status')}] {bid.get('amount')} USDC | bid={bid_id} | "
             f"job={job_id} | {str(job.get('title') or bid.get('jobTitle') or '')[:55]}{msg_flag}"
