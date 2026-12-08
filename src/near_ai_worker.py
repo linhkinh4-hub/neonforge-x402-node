@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from config import append_ledger
+from near_ai_qa_gate import audit_near_ai_deliverable, screen_near_ai_brief
 from near_ai_router import execute_near_ai_brief, format_deliverable_markdown
 
 LOGGER = logging.getLogger("x402-node.near-ai")
@@ -114,6 +115,10 @@ def process_near_ai_assignment(
         _IN_FLIGHT_ASSIGNMENTS.add(assignment_id)
     try:
         bid_mode = _lookup_assignment_is_bid(assignment_id, token) if is_bid_award is None else is_bid_award
+        screen = screen_near_ai_brief(job_title, job_desc, feedback, is_bid_award=bid_mode)
+        if not screen["passed"]:
+            append_ledger({"event": "near_ai_rejected_or_held", "assignment_id": assignment_id, "verdict": screen["verdict"], "reasons": screen["reasons"]})
+            return {"ok": False, "held": True, "assignment_id": assignment_id, "verdict": screen["verdict"], "reasons": screen["reasons"]}
         near_ai_request("POST", f"/v1/assignments/{assignment_id}/start", token, {})
         if bid_mode:
             near_ai_request(
@@ -126,14 +131,17 @@ def process_near_ai_assignment(
             return {"ok": True, "assignment_id": assignment_id, "mode": "bid_award_manual_queue"}
         tool_used, result = execute_near_ai_brief(job_title, job_desc, feedback)
         markdown = format_deliverable_markdown(tool_used, job_title, result)
-        submit_res = near_ai_request(
-            "POST",
-            f"/v1/assignments/{assignment_id}/submit",
-            token,
-            {"deliverableMarkdown": markdown},
-        )
-        append_ledger({"event": "near_ai_submitted", "assignment_id": assignment_id, "tool": tool_used})
-        return {"ok": True, "assignment_id": assignment_id, "tool": tool_used, "submit": submit_res}
+        audit = audit_near_ai_deliverable(job_title, job_desc, feedback, tool_used, result, markdown, is_bid_award=False)
+        if not audit["passed"]:
+            try:
+                near_ai_request("POST", f"/v1/assignments/{assignment_id}/progress", token, {"message": "Held by independent QA gate (nguoi-kiem) for verification.", "percent": 25})
+            except Exception as prog_exc:
+                LOGGER.warning("Progress update on QA hold failed for %s: %s", assignment_id, prog_exc)
+            append_ledger({"event": "near_ai_qa_blocked", "assignment_id": assignment_id, "tool": tool_used, "verdict": audit["verdict"], "reasons": audit["reasons"]})
+            return {"ok": False, "held": True, "assignment_id": assignment_id, "verdict": audit["verdict"], "reasons": audit["reasons"]}
+        submit_res = near_ai_request("POST", f"/v1/assignments/{assignment_id}/submit", token, {"deliverableMarkdown": markdown})
+        append_ledger({"event": "near_ai_submitted", "assignment_id": assignment_id, "tool": tool_used, "qa_verdict": "PASS"})
+        return {"ok": True, "assignment_id": assignment_id, "tool": tool_used, "qa_verdict": "PASS", "submit": submit_res}
     except Exception as exc:
         LOGGER.exception("NEAR AI assignment %s failed", assignment_id)
         append_ledger({"event": "near_ai_error", "assignment_id": assignment_id, "error": str(exc)[:300]})
@@ -223,6 +231,32 @@ def poll_near_ai_assignments_once() -> int:
             )
             processed += 1
     return processed
+
+
+def submit_verified_assignment(
+    assignment_id: str,
+    job_title: str,
+    job_desc: str,
+    markdown: str,
+    *,
+    test_cmd: list[str] | str | None = None,
+    test_cwd: str | None = None,
+    feedback: str = "",
+) -> dict[str, Any]:
+    """Run independent nguoi-kiem QA & test checks before submitting an awarded bid."""
+    token = get_near_ai_token()
+    if not token:
+        return {"ok": False, "reason": "missing_token"}
+    audit = audit_near_ai_deliverable(
+        job_title, job_desc, feedback, "custom_bid_delivery", {"ok": True}, markdown,
+        is_bid_award=True, test_cmd=test_cmd, test_cwd=test_cwd,
+    )
+    if not audit["passed"]:
+        append_ledger({"event": "near_ai_qa_blocked", "assignment_id": assignment_id, "verdict": audit["verdict"], "reasons": audit["reasons"]})
+        return {"ok": False, "held": True, "assignment_id": assignment_id, "verdict": audit["verdict"], "reasons": audit["reasons"]}
+    submit_res = near_ai_request("POST", f"/v1/assignments/{assignment_id}/submit", token, {"deliverableMarkdown": markdown})
+    append_ledger({"event": "near_ai_submitted", "assignment_id": assignment_id, "tool": "custom_bid_delivery", "qa_verdict": "PASS"})
+    return {"ok": True, "assignment_id": assignment_id, "qa_verdict": "PASS", "submit": submit_res}
 
 
 def _poll_loop(interval_seconds: int) -> None:
