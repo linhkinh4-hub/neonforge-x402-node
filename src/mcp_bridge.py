@@ -7,6 +7,7 @@ import sys
 from typing import Any, Callable
 
 from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
+from analyzer_brand import check_brand_availability
 from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
 from analyzer_defi import get_defi_protocol_tvl, get_evm_gas_oracle
 from analyzer_market import compute_crypto_indicators
@@ -30,6 +31,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "audit_github_repo", "description": "Inspect a public GitHub repo for star-farming, synthetic mirrors & bounty health (0.015 USDC x402).", "inputSchema": {"type": "object", "properties": {"repo_url": {"type": "string"}}, "required": ["repo_url"]}},
     {"name": "get_defi_protocol_tvl", "description": "Live DeFiLlama protocol TVL, 1d/7d change & top chain breakdown (0.002 USDC x402).", "inputSchema": {"type": "object", "properties": {"protocol": {"type": "string"}, "chain": {"type": "string"}}, "required": ["protocol"]}},
     {"name": "get_evm_gas_oracle", "description": "Live EVM EIP-1559 base fee, slow/standard/fast priority fees & congestion verdict (0.001 USDC x402).", "inputSchema": {"type": "object", "properties": {"chain": {"type": "string"}}}},
+    {"name": "check_brand_availability", "description": "Live brand name check across RDAP domains, public social handles, App Store & trademarks (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}, "extensions": {"type": "string"}, "platforms": {"type": "string"}}, "required": ["name"]}},
 ]
 
 TOOL_DISPATCH: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
@@ -47,6 +49,7 @@ TOOL_DISPATCH: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]]
     "audit_github_repo": ("/v1/audit/github-repo", lambda a: audit_github_repo(str(a.get("repo_url") or ""))),
     "get_defi_protocol_tvl": ("/v1/defi/protocol-tvl", lambda a: get_defi_protocol_tvl(str(a.get("protocol") or ""), str(a.get("chain") or ""))),
     "get_evm_gas_oracle": ("/v1/evm/gas-oracle", lambda a: get_evm_gas_oracle(str(a.get("chain") or "base"))),
+    "check_brand_availability": ("/v1/brand/check", lambda a: check_brand_availability(str(a.get("name") or ""), str(a.get("extensions") or "com,ai,io,dev"), str(a.get("platforms") or "github,npm,pypi,reddit,bluesky,x,instagram,tiktok"))),
 }
 
 

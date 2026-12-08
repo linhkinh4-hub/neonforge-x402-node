@@ -147,6 +147,19 @@ ROUTE_SPECS: dict[str, dict[str, Any]] = {
         "description": "Real-time EVM base fee, 25/50/75th priority fees, recommended max fees, and congestion verdict",
         "example_output": {"ok": True, "route": "/v1/evm/gas-oracle", "data": {"chain": "base", "base_fee_gwei": 0.005, "congestion_verdict": "LOW"}},
     },
+    "/v1/brand/check": {
+        "field": "name",
+        "required": True,
+        "extra_fields": {
+            "extensions": "Comma-separated domain TLDs (default com,ai,io,dev)",
+            "platforms": "Comma-separated handles (default github,npm,pypi,reddit,bluesky,x,instagram,tiktok)",
+        },
+        "field_desc": "Candidate brand or product name to check across domains, handles, App Store, and trademarks",
+        "sample": "neonforge",
+        "summary": "Live brand name availability (RDAP, handles, App Store, trademarks)",
+        "description": "Checks RDAP domain availability, public social handles, Apple App Store, and USPTO/WIPO trademark lookup links",
+        "example_output": {"ok": True, "route": "/v1/brand/check", "data": {"normalized_slug": "neonforge", "domains": []}},
+    },
 }
 
 

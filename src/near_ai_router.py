@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
+from analyzer_brand import check_brand_availability
 from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
 from analyzer_defi import get_defi_protocol_tvl, get_evm_gas_oracle
 from analyzer_market import compute_crypto_indicators
@@ -104,6 +105,9 @@ def execute_near_ai_brief(title: str, description: str, feedback: str = "") -> t
     low = combined.lower()
     if routed := _route_solana_or_url(combined, low):
         return routed
+    if any(k in low for k in ("brand", "trademark", "handle availability", "domain availability")):
+        m = re.search(r"(?:name|brand|for)\s+['\"]?([A-Za-z0-9][A-Za-z0-9-]{1,40})['\"]?", combined, re.I)
+        return "check_brand_availability", check_brand_availability(m.group(1) if m else "neonforge")
     if any(k in low for k in ("tvl", "defillama", "total value locked")) or any(p in low for p in KNOWN_PROTOCOLS):
         proto, chain = _extract_protocol_and_chain(low)
         return "get_defi_protocol_tvl", get_defi_protocol_tvl(proto, chain)
