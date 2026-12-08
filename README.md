@@ -6,6 +6,8 @@
 Zero-dependency Python 3.12 **Triple-Protocol Agent Hub** (`x402 v2` + Streamable HTTP/Stdio `MCP` + `Google A2A v1.0`) + live **Alpha Terminal UI** + built-in **Telegram Signal Bot** with Jupiter Referral Fee attribution, settling USDC via **PayAI Facilitator** straight to **Solana** (`HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz`) and **Base (`eip155:8453`)** (`0xcd68b681d24ee2ac9a6c29b8b3226e640515c7bf`).
 
 - **Live Alpha Terminal:** https://neonforge-x402-node.onrender.com
+- **RapidAPI Hub (Solana, Whale & Polymarket Edge API — PayPal/Card):** https://rapidapi.com/KinhLinh/api/solana-token-risk-whale-polymarket-edge-api
+- **RapidAPI Hub (Brand Availability, Web GEO & GitHub Audit API — PayPal/Card):** https://rapidapi.com/KinhLinh/api/brand-availability-web-seo-github-audit-api
 - **x402scan (26/26):** https://www.x402scan.com/server/3ae136cf-fa74-4333-a12d-290a40ceb535
 - **Glama MCP Server:** https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node
 - **Glama Remote MCP Connector:** https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node
