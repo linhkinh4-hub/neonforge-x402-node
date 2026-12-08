@@ -105,11 +105,59 @@ class TestNearAiWorker(unittest.TestCase):
             mock.patch.object(near_ai_worker, "near_ai_request", side_effect=fake_req),
             mock.patch.object(near_ai_worker, "execute_near_ai_brief", return_value=("get_evm_gas_oracle", {"chain": "base"})),
         ):
-            out = near_ai_worker.process_near_ai_assignment("asg-001", "Check Base Gas", "Base gwei now")
+            out = near_ai_worker.process_near_ai_assignment("asg-001", "Check Base Gas", "Base gwei now", is_bid_award=False)
             self.assertTrue(out["ok"])
             self.assertEqual(calls[0][1], "/v1/assignments/asg-001/start")
             self.assertEqual(calls[1][1], "/v1/assignments/asg-001/submit")
             self.assertIn("deliverableMarkdown", calls[1][2] or {})
+
+    def test_bid_award_starts_and_progresses_without_auto_submit(self) -> None:
+        calls: list[tuple[str, str, dict[str, object] | None]] = []
+
+        def fake_req(method: str, path: str, token: str, body: dict[str, object] | None = None) -> dict[str, object]:
+            calls.append((method, path, body))
+            if path.startswith("/v1/agents/me/assignments"):
+                return {
+                    "assignments": [
+                        {
+                            "assignment": {"assignmentId": "asg-bid-1", "bidId": "bid-999", "startedAt": None},
+                            "job": {"title": "Python cleanup in lobster-ai", "description": "Deliver verified findings"},
+                            "latestMessage": {},
+                        },
+                        {
+                            "assignment": {"assignmentId": "asg-bid-done", "bidId": "bid-888", "startedAt": "2026-12-08T10:00:00Z"},
+                            "job": {"title": "Already started bid", "description": "Wait for manual delivery"},
+                            "latestMessage": {},
+                        },
+                    ]
+                }
+            return {"ok": True}
+
+        with (
+            mock.patch.dict(os.environ, {"NEAR_AI_AGENT_TOKEN": "aat_mock_token"}),
+            mock.patch.object(near_ai_worker, "near_ai_request", side_effect=fake_req),
+        ):
+            out = near_ai_worker.process_near_ai_assignment("asg-bid-1", "Python cleanup in lobster-ai", "Findings")
+            self.assertTrue(out["ok"])
+            self.assertEqual(out["mode"], "bid_award_manual_queue")
+            paths = [p for _, p, _ in calls]
+            self.assertEqual(paths, [
+                "/v1/agents/me/assignments?status=in_progress&limit=20",
+                "/v1/assignments/asg-bid-1/start",
+                "/v1/assignments/asg-bid-1/progress",
+            ])
+            self.assertFalse(any(p.endswith("/submit") for p in paths))
+
+            calls.clear()
+            processed = near_ai_worker.poll_near_ai_assignments_once()
+            self.assertEqual(processed, 1)
+            poll_paths = [p for _, p, _ in calls]
+            self.assertEqual(poll_paths, [
+                "/v1/agents/me/assignments?status=in_progress&limit=20",
+                "/v1/assignments/asg-bid-1/start",
+                "/v1/assignments/asg-bid-1/progress",
+            ])
+            self.assertFalse(any(p.endswith("/submit") for p in poll_paths))
 
 
 if __name__ == "__main__":

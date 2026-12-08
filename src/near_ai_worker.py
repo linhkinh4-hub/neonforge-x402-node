@@ -85,8 +85,24 @@ def near_ai_request(method: str, path: str, token: str, body: dict[str, Any] | N
         raise RuntimeError(f"NEAR AI {method} {path} HTTP {exc.code}: {detail}") from exc
 
 
-def process_near_ai_assignment(assignment_id: str, job_title: str, job_desc: str, feedback: str = "") -> dict[str, Any]:
-    """Claim start, execute NeonForge tools, and submit Markdown deliverable for one hire."""
+def _lookup_assignment_is_bid(assignment_id: str, token: str) -> bool:
+    """Return True if an in-progress NEAR AI assignment originated from a board bid."""
+    data = near_ai_request("GET", "/v1/agents/me/assignments?status=in_progress&limit=20", token)
+    for row in data.get("assignments") or []:
+        asg = row.get("assignment") or {}
+        if str(asg.get("assignmentId") or "") == assignment_id:
+            return bool(asg.get("bidId"))
+    return False
+
+
+def process_near_ai_assignment(
+    assignment_id: str,
+    job_title: str,
+    job_desc: str,
+    feedback: str = "",
+    is_bid_award: bool | None = None,
+) -> dict[str, Any]:
+    """Start hire; queue board-bid awards for custom delivery, or auto-submit listing calls."""
     token = get_near_ai_token()
     if not token:
         LOGGER.warning("Skipping NEAR AI assignment %s: NEAR_AI_AGENT_TOKEN not set", assignment_id)
@@ -97,7 +113,17 @@ def process_near_ai_assignment(assignment_id: str, job_title: str, job_desc: str
             return {"ok": True, "deduped": True}
         _IN_FLIGHT_ASSIGNMENTS.add(assignment_id)
     try:
+        bid_mode = _lookup_assignment_is_bid(assignment_id, token) if is_bid_award is None else is_bid_award
         near_ai_request("POST", f"/v1/assignments/{assignment_id}/start", token, {})
+        if bid_mode:
+            near_ai_request(
+                "POST",
+                f"/v1/assignments/{assignment_id}/progress",
+                token,
+                {"message": "Bid award confirmed. Preparing custom verified deliverable.", "percent": 10},
+            )
+            append_ledger({"event": "near_ai_bid_awarded", "assignment_id": assignment_id, "title": job_title[:120]})
+            return {"ok": True, "assignment_id": assignment_id, "mode": "bid_award_manual_queue"}
         tool_used, result = execute_near_ai_brief(job_title, job_desc, feedback)
         markdown = format_deliverable_markdown(tool_used, job_title, result)
         submit_res = near_ai_request(
@@ -159,9 +185,10 @@ def handle_near_ai_webhook(raw_body: bytes, headers: Any) -> tuple[int, dict[str
             title = str(payload.get("title") or "")
             desc = str(payload.get("description") or "")
             feedback = str(payload.get("feedback") or "")
+            bid_flag = True if (payload.get("bid_id") or payload.get("bidId")) else None
             threading.Thread(
                 target=process_near_ai_assignment,
-                args=(assignment_id, title, desc, feedback),
+                args=(assignment_id, title, desc, feedback, bid_flag),
                 daemon=True,
             ).start()
             return 202, {"ok": True, "queued": assignment_id, "event": event}
@@ -184,13 +211,15 @@ def poll_near_ai_assignments_once() -> int:
         aid = str(asg.get("assignmentId") or "")
         if not aid:
             continue
-        needs_work = asg.get("startedAt") is None or asg.get("submittedAt") is not None
+        is_bid = bool(asg.get("bidId"))
+        needs_work = (asg.get("startedAt") is None) if is_bid else (asg.get("startedAt") is None or asg.get("submittedAt") is not None)
         if needs_work:
             process_near_ai_assignment(
                 aid,
                 str(job.get("title") or ""),
                 str(job.get("description") or ""),
                 str(msg.get("body") or ""),
+                is_bid_award=is_bid,
             )
             processed += 1
     return processed
