@@ -21,3 +21,4 @@ state/watcher_state.json
 state/rapidapi_*.json
 state/zyla_*.json
 products/
+state/real_revenue_ledger.json
