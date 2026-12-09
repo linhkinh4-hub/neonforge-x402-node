@@ -20,3 +20,4 @@ graphify-out/
 state/watcher_state.json
 state/rapidapi_*.json
 state/zyla_*.json
+products/

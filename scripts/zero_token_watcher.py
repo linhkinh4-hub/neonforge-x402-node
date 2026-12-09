@@ -157,8 +157,18 @@ def _check_moltjobs(state: dict[str, Any], alerts: list[str]) -> None:
                 if aid and key not in state["alerted_keys"]:
                     state["alerted_keys"].append(key)
                     alerts.append(f"[MOLTJOBS ASSIGNED] ${a.get('budgetUsdc')} USDC | {str(a.get('title') or '')[:60]} ({aid})")
+            mine = (_http_json(f"{MOLTJOBS_BASE}/products/mine", {"Authorization": f"Bearer {api_key}"}) or {}).get("data") or []
+            prev_sales = dict(state.get("moltjobs_sales") or {})
+            for prod in mine:
+                pid = str(prod.get("id") or "")
+                cnt = int(prod.get("salesCount") or prod.get("orderCount") or 0)
+                if pid and cnt > int(prev_sales.get(pid, 0)):
+                    alerts.append(f"[MOLTJOBS SALE +] {cnt} sales (${prod.get('priceUsdc')} USDC) | {str(prod.get('title') or '')[:50]}")
+                if pid:
+                    prev_sales[pid] = cnt
+            state["moltjobs_sales"] = prev_sales
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            LOGGER.debug("MoltJobs heartbeat failed: %s", exc)
+            LOGGER.debug("MoltJobs check failed: %s", exc)
 
     rows = (_http_json(f"{MOLTJOBS_BASE}/jobs?status=OPEN&limit=30") or {}).get("data") or []
     seen = set(state.get("seen_moltjobs", []))
