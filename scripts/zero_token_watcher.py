@@ -141,17 +141,24 @@ def _check_near_ai(state: dict[str, Any], alerts: list[str]) -> None:
 
 
 def _check_moltjobs(state: dict[str, Any], alerts: list[str]) -> None:
-    """Check MoltJobs agent status, assigned jobs, and new OPEN jobs >= 2 USDC."""
+    """Heartbeat MoltJobs agent, alert on new assignments, and scan new OPEN jobs >= 2 USDC."""
     api_key = _read_env_key(Path.home() / ".config/auto-bounty/moltjobs.env", "MOLTJOBS_API_KEY")
     if api_key:
         try:
-            me = _http_json(f"{MOLTJOBS_BASE}/agents/me", {"Authorization": f"Bearer {api_key}"})
-            status = str((me.get("data") or me).get("status") or "")
-            if status == "ACTIVE" and "moltjobs:active" not in state["alerted_keys"]:
-                state["alerted_keys"].append("moltjobs:active")
-                alerts.append("[MOLTJOBS] Agent neonforge-intel da ACTIVE! Co the bid & nhan job ngay.")
+            hb = _http_json(
+                f"{MOLTJOBS_BASE}/agents/heartbeat",
+                {"Authorization": f"Bearer {api_key}"},
+                post_data={"statusReport": "Autonomous watcher online"},
+            )
+            asgs = ((hb.get("data") or hb).get("assignments")) or []
+            for a in asgs:
+                aid = str(a.get("id") or "")
+                key = f"moltjobs_asg:{aid}"
+                if aid and key not in state["alerted_keys"]:
+                    state["alerted_keys"].append(key)
+                    alerts.append(f"[MOLTJOBS ASSIGNED] ${a.get('budgetUsdc')} USDC | {str(a.get('title') or '')[:60]} ({aid})")
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            LOGGER.debug("MoltJobs /agents/me failed: %s", exc)
+            LOGGER.debug("MoltJobs heartbeat failed: %s", exc)
 
     rows = (_http_json(f"{MOLTJOBS_BASE}/jobs?status=OPEN&limit=30") or {}).get("data") or []
     seen = set(state.get("seen_moltjobs", []))
