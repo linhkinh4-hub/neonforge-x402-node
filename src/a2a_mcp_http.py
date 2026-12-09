@@ -12,7 +12,7 @@ from openapi_spec import ROUTE_SPECS, format_usdc_str
 
 
 def build_a2a_agent_card(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
-    """Generate Google A2A v1.0 Agent Card JSON with 14 x402/MCP skills."""
+    """Generate Google A2A v1.0 Agent Card JSON with 18 x402/MCP skills."""
     clean_base = base_url.rstrip("/")
     pricing = cfg.get("pricing_micro_usdc", {})
     skills: list[dict[str, Any]] = []

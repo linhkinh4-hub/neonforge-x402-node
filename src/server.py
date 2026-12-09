@@ -1,4 +1,4 @@
-"""NeonForge x402 HTTP server: 15 Solana/DeFi/EVM, brand & web audit endpoints (x402 v2 + RapidAPI/Zyla)."""
+"""NeonForge x402 HTTP server: 18 Solana/DeFi/EVM, brand & security audit endpoints (x402 v2 + RapidAPI/Zyla)."""
 
 from __future__ import annotations
 
@@ -10,21 +10,14 @@ import os
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Callable
+from typing import Any
 
 from a2a_mcp_http import build_a2a_agent_card, handle_http_mcp_request
-from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
-from analyzer_brand import check_brand_availability
-from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
-from analyzer_defi import get_defi_protocol_tvl, get_evm_gas_oracle
-from analyzer_market import compute_crypto_indicators
-from analyzer_repo import audit_github_repo
-from analyzer_solana import audit_solana_token_risk
-from analyzer_web import audit_web_geo, extract_clean_doc
 from config import append_ledger, load_config, read_recent_ledger
 from gateway_bridge import build_gateway_openapi_30, execute_gateway_route
 from near_ai_worker import handle_near_ai_webhook, start_near_ai_poller_if_configured
 from openapi_spec import FAVICON_SVG, ROUTE_SPECS, build_openapi_spec, format_usdc_str
+from route_registry import ROUTE_HANDLERS
 from telegram_bot import handle_telegram_webhook, register_telegram_webhook_if_configured
 from terminal_ui import get_cached_radar, get_cached_token_preview, render_alpha_terminal_html
 from ui_catalog import build_catalog
@@ -32,29 +25,6 @@ from x402_protocol import PayAIFacilitatorClient
 
 LOGGER = logging.getLogger("x402-node.server")
 CORS_EXPOSE = "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE"
-
-ROUTE_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
-    "/v1/ping": lambda body: solana_ping(str(body.get("echo") or "")),
-    "/v1/polymarket/edge": lambda body: get_polymarket_edge(int(body.get("limit") or 6), str(body.get("query") or "")),
-    "/v1/solana/jupiter-quote": lambda body: get_jupiter_quote(
-        str(body.get("input_mint") or ""),
-        str(body.get("output_mint") or "USDC"),
-        int(body.get("amount") or 1_000_000_000),
-        int(body.get("slippage_bps") or 50),
-    ),
-    "/v1/solana/whale-holders": lambda body: audit_solana_whales(str(body.get("mint") or "")),
-    "/v1/solana/wallet-intel": lambda body: audit_solana_wallet(str(body.get("address") or "")),
-    "/v1/solana/trending": lambda body: get_solana_trending(int(body.get("limit") or 10)),
-    "/v1/solana/tx-decode": lambda body: decode_solana_tx(str(body.get("signature") or "")),
-    "/v1/crypto/indicators": lambda body: compute_crypto_indicators(str(body.get("symbol") or ""), str(body.get("interval") or "1h")),
-    "/v1/solana/token-risk": lambda body: audit_solana_token_risk(str(body.get("mint") or "")),
-    "/v1/extract/clean-doc": lambda body: extract_clean_doc(str(body.get("url") or "")),
-    "/v1/audit/web-geo": lambda body: audit_web_geo(str(body.get("url") or "")),
-    "/v1/audit/github-repo": lambda body: audit_github_repo(str(body.get("repo_url") or "")),
-    "/v1/defi/protocol-tvl": lambda body: get_defi_protocol_tvl(str(body.get("protocol") or ""), str(body.get("chain") or "")),
-    "/v1/evm/gas-oracle": lambda body: get_evm_gas_oracle(str(body.get("chain") or "base")),
-    "/v1/brand/check": lambda body: check_brand_availability(str(body.get("name") or ""), str(body.get("extensions") or "com,ai,io,dev"), str(body.get("platforms") or "github,npm,pypi,reddit,bluesky,x,instagram,tiktok")),
-}
 
 
 class X402RequestHandler(BaseHTTPRequestHandler):

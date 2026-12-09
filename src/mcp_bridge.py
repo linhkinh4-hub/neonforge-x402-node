@@ -12,6 +12,7 @@ from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_tre
 from analyzer_defi import get_defi_protocol_tvl, get_evm_gas_oracle
 from analyzer_market import compute_crypto_indicators
 from analyzer_repo import audit_github_repo
+from analyzer_security import audit_ssl_and_headers, detect_web_tech_stack, inspect_dns_domain
 from analyzer_solana import audit_solana_token_risk
 from analyzer_web import audit_web_geo, extract_clean_doc
 from config import load_config
@@ -32,6 +33,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "get_defi_protocol_tvl", "description": "Live DeFiLlama protocol TVL, 1d/7d change & top chain breakdown (0.002 USDC x402).", "inputSchema": {"type": "object", "properties": {"protocol": {"type": "string"}, "chain": {"type": "string"}}, "required": ["protocol"]}},
     {"name": "get_evm_gas_oracle", "description": "Live EVM EIP-1559 base fee, slow/standard/fast priority fees & congestion verdict (0.001 USDC x402).", "inputSchema": {"type": "object", "properties": {"chain": {"type": "string"}}}},
     {"name": "check_brand_availability", "description": "Live brand name check across RDAP domains, public social handles, App Store & trademarks (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}, "extensions": {"type": "string"}, "platforms": {"type": "string"}}, "required": ["name"]}},
+    {"name": "audit_ssl_and_headers", "description": "Inspect TLS certificate expiry/SANs and 8 HTTP security headers with A+-F grade (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
+    {"name": "detect_web_tech_stack", "description": "Fingerprint CDN, hosting, frontend/CMS stack, analytics & crawl files (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
+    {"name": "inspect_dns_domain", "description": "Query DNS-over-HTTPS A/AAAA/MX/NS/TXT records, SPF/DMARC posture, and RDAP (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"domain": {"type": "string"}}, "required": ["domain"]}},
 ]
 
 TOOL_DISPATCH: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
@@ -50,6 +54,9 @@ TOOL_DISPATCH: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]]
     "get_defi_protocol_tvl": ("/v1/defi/protocol-tvl", lambda a: get_defi_protocol_tvl(str(a.get("protocol") or ""), str(a.get("chain") or ""))),
     "get_evm_gas_oracle": ("/v1/evm/gas-oracle", lambda a: get_evm_gas_oracle(str(a.get("chain") or "base"))),
     "check_brand_availability": ("/v1/brand/check", lambda a: check_brand_availability(str(a.get("name") or ""), str(a.get("extensions") or "com,ai,io,dev"), str(a.get("platforms") or "github,npm,pypi,reddit,bluesky,x,instagram,tiktok"))),
+    "audit_ssl_and_headers": ("/v1/security/ssl-headers", lambda a: audit_ssl_and_headers(str(a.get("url") or ""))),
+    "detect_web_tech_stack": ("/v1/web/tech-stack", lambda a: detect_web_tech_stack(str(a.get("url") or ""))),
+    "inspect_dns_domain": ("/v1/dns/domain-intel", lambda a: inspect_dns_domain(str(a.get("domain") or ""))),
 }
 
 

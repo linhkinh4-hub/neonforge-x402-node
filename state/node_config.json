@@ -22,7 +22,10 @@
     "/v1/audit/github-repo": 15000,
     "/v1/evm/gas-oracle": 1000,
     "/v1/defi/protocol-tvl": 2000,
-    "/v1/brand/check": 5000
+    "/v1/brand/check": 5000,
+    "/v1/security/ssl-headers": 5000,
+    "/v1/web/tech-stack": 5000,
+    "/v1/dns/domain-intel": 5000
   },
   "max_timeout_seconds": 60,
   "public_base_url": "http://127.0.0.1:8787"

@@ -16,3 +16,7 @@ apify_factory/
 state/telemetry_state.json
 scripts/telemetry_collector.py
 scripts/dspy_prompt_lab.py
+graphify-out/
+state/watcher_state.json
+state/rapidapi_*.json
+state/zyla_*.json

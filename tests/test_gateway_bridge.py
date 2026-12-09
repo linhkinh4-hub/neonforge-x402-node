@@ -38,13 +38,16 @@ class TestGatewayBridge(unittest.TestCase):
     def test_build_gateway_openapi_30_bundles(self) -> None:
         cfg = load_config()
         base = "https://neonforge-x402-node.onrender.com"
-        for bundle, expected_count in [("solana-defi", 10), ("brand-web", 4), ("all", 15)]:
+        for bundle, expected_count in [("solana-defi", 10), ("brand-web", 4), ("domain-security", 3), ("all", 18)]:
             doc = gateway_bridge.build_gateway_openapi_30(cfg, base, bundle)
             self.assertEqual(doc["openapi"], "3.0.3")
             self.assertEqual(len(doc["paths"]), expected_count)
             dumped = json.dumps(doc)
             self.assertNotIn("x-payment-info", dumped)
             self.assertNotIn('"402"', dumped)
+        zyla_doc = gateway_bridge.build_gateway_openapi_30(cfg, base, "domain-security", zyla_clean=True)
+        self.assertNotIn("contact", zyla_doc["info"])
+        self.assertEqual(len(zyla_doc["paths"]), 3)
 
     def test_live_ephemeral_server_gateway_and_x402(self) -> None:
         cfg = load_config()

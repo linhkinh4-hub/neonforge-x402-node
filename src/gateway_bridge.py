@@ -47,11 +47,24 @@ GATEWAY_BUNDLES: dict[str, dict[str, Any]] = {
             "/v1/extract/clean-doc",
         ],
     },
+    "domain-security": {
+        "title": "Domain DNS SSL and Security Audit API",
+        "description": (
+            "Inspect TLS certificates and security headers with A-to-F grades, fingerprint website CDN and tech stacks, "
+            "and query DNS records, SPF/DMARC email posture, and domain registration details."
+        ),
+        "tag": "Tools",
+        "routes": [
+            "/v1/security/ssl-headers",
+            "/v1/web/tech-stack",
+            "/v1/dns/domain-intel",
+        ],
+    },
     "all": {
         "title": "NeonForge All-in-One Crypto, Web & Brand Intelligence API",
         "description": (
-            "Unified 15-endpoint intelligence API covering Solana/Polymarket/DeFi analytics, "
-            "brand availability checks, web GEO/SEO audits, clean extraction, and repo health."
+            "Unified 18-endpoint intelligence API covering Solana/Polymarket/DeFi analytics, "
+            "brand availability, web GEO/tech-stack audits, SSL/DNS security, clean extraction, and repo health."
         ),
         "tag": "NeonForge Intelligence",
         "routes": list(ROUTE_SPECS.keys()),
@@ -124,7 +137,7 @@ def execute_gateway_route(
         return 502, {"error": str(exc)}
 
 
-def _build_operation(path: str, spec: dict[str, Any], tag: str) -> dict[str, Any]:
+def _build_operation(path: str, spec: dict[str, Any], tag: str, include_examples: bool = False) -> dict[str, Any]:
     """Build clean OpenAPI 3.0.3 GET operation item without x402/402 headers."""
     field = str(spec["field"])
     is_req = bool(spec.get("required", True))
@@ -140,6 +153,9 @@ def _build_operation(path: str, spec: dict[str, Any], tag: str) -> dict[str, Any
     ]
     for key, desc in (spec.get("extra_fields") or {}).items():
         params.append({"name": str(key), "in": "query", "required": False, "description": str(desc), "schema": {"type": "string"}})
+    ok_content: dict[str, Any] = {"schema": {"type": "object"}}
+    if include_examples and spec.get("example_output"):
+        ok_content["example"] = spec["example_output"]
     return {
         "get": {
             "tags": [tag],
@@ -148,31 +164,37 @@ def _build_operation(path: str, spec: dict[str, Any], tag: str) -> dict[str, Any
             "description": str(spec["description"]),
             "parameters": params,
             "responses": {
-                "200": {"description": "Successful JSON response", "content": {"application/json": {"schema": {"type": "object"}}}},
+                "200": {"description": "Successful JSON response", "content": {"application/json": ok_content}},
                 "400": {"description": "Invalid or missing query parameter", "content": {"application/json": {"schema": {"type": "object"}}}},
             },
         }
     }
 
 
-def build_gateway_openapi_30(cfg: dict[str, Any], base_url: str, bundle: str = "all") -> dict[str, Any]:
+def build_gateway_openapi_30(cfg: dict[str, Any], base_url: str, bundle: str = "all", zyla_clean: bool = False) -> dict[str, Any]:
     """Generate clean OpenAPI 3.0.3 JSON document for RapidAPI Studio and Zyla API Hub."""
     key = bundle if bundle in GATEWAY_BUNDLES else "all"
     meta = GATEWAY_BUNDLES[key]
-    tag = str(meta["tag"])
-    paths = {route: _build_operation(route, ROUTE_SPECS[route], tag) for route in meta["routes"] if route in ROUTE_SPECS}
-    contact: dict[str, str] = {"name": "NeonForge", "url": "https://github.com/linhkinh4-hub/neonforge-x402-node"}
-    email = (os.environ.get("CONTACT_EMAIL") or str(cfg.get("contact_email") or "")).strip()
-    if email:
-        contact["email"] = email
+    tag = "Tools" if zyla_clean else str(meta["tag"])
+    paths = {
+        route: _build_operation(route, ROUTE_SPECS[route], tag, include_examples=zyla_clean)
+        for route in meta["routes"]
+        if route in ROUTE_SPECS
+    }
+    info: dict[str, Any] = {
+        "title": str(meta["title"]),
+        "version": "2.4.0",
+        "description": str(meta["description"]),
+    }
+    if not zyla_clean:
+        contact: dict[str, str] = {"name": "NeonForge", "url": "https://github.com/linhkinh4-hub/neonforge-x402-node"}
+        email = (os.environ.get("CONTACT_EMAIL") or str(cfg.get("contact_email") or "")).strip()
+        if email:
+            contact["email"] = email
+        info["contact"] = contact
     return {
         "openapi": "3.0.3",
-        "info": {
-            "title": str(meta["title"]),
-            "version": "2.4.0",
-            "description": str(meta["description"]),
-            "contact": contact,
-        },
+        "info": info,
         "servers": [{"url": base_url.rstrip("/")}],
         "tags": [{"name": tag, "description": str(meta["description"])}],
         "paths": paths,
