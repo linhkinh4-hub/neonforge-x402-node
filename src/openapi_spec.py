@@ -83,6 +83,16 @@ def build_openapi_spec(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
                 "responses": {"200": {"description": "Plain-text catalog", "content": {"text/plain": {"schema": {"type": "string"}}}}},
             }
         },
+        "/v1/preview/solana-token-dossier": {
+            "get": {
+                "operationId": "get_free_solana_token_preview",
+                "summary": "Free preview of Solana SPL Token Dossier",
+                "description": "Free top-line Solana rug-check and top-10 whale preview before upgrading to /v1/bundle/solana-token-dossier ($0.15 USDC x402).",
+                "security": [],
+                "parameters": [{"name": "mint", "in": "query", "required": True, "description": "Solana SPL token mint address", "schema": {"type": "string", "example": "So11111111111111111111111111111111111111112"}}],
+                "responses": {"200": {"description": "Free Solana token dossier preview", "content": {"application/json": {"schema": {"type": "object"}}}}},
+            }
+        },
     }
     for path, spec in ROUTE_SPECS.items():
         paths[path] = _paid_path_item(path, spec, int(pricing.get(path, 5000)))
@@ -96,8 +106,8 @@ def build_openapi_spec(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
         "openapi": "3.1.0",
         "info": {
             "title": str(cfg.get("service_name", "NeonForge x402 Node")),
-            "version": "2.4.0",
-            "description": "Pay-per-call Polymarket edge, Jupiter V6 quotes, DeFiLlama TVL, EVM gas oracle, Solana intelligence, and web/security audit APIs settled in USDC via PayAI x402.",
+            "version": "2.5.0",
+            "description": "All-in-one Solana token rug/whale/Jupiter dossiers ($0.15), web security & AI-GEO dossiers ($0.20), Polymarket edge, DeFiLlama TVL, and EVM gas APIs settled in USDC via PayAI x402.",
             "contact": contact,
             "x-guidance": (
                 "Call paid endpoints via GET query param or POST JSON body. Unpaid calls return HTTP 402 with "

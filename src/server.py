@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from a2a_mcp_http import build_a2a_agent_card, handle_http_mcp_request
+from analyzer_bundles import get_solana_token_dossier_preview
 from config import append_ledger, load_config, read_recent_ledger
 from gateway_bridge import build_gateway_openapi_30, execute_gateway_route
 from near_ai_worker import handle_near_ai_webhook, start_near_ai_poller_if_configured
@@ -137,7 +138,7 @@ class X402RequestHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(FAVICON_SVG.encode("utf-8"))))
             self._send_cors_headers()
             self.end_headers()
-        elif path in {"/", "/health", "/openapi.json", "/rapidapi-openapi.json", "/.well-known/x402", "/.well-known/agent.json", "/.well-known/agent-card.json", "/v1/catalog", "/llms.txt"}:
+        elif path in {"/", "/health", "/openapi.json", "/rapidapi-openapi.json", "/.well-known/x402", "/.well-known/agent.json", "/.well-known/agent-card.json", "/v1/catalog", "/llms.txt", "/v1/preview/solana-token-dossier"}:
             self.send_response(200)
             self._send_cors_headers()
             self.end_headers()
@@ -159,7 +160,12 @@ class X402RequestHandler(BaseHTTPRequestHandler):
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         mint = (query.get("mint") or [""])[0]
         try:
-            self._send_json(200, get_cached_token_preview(mint))
+            payload = (
+                get_solana_token_dossier_preview(mint)
+                if path == "/v1/preview/solana-token-dossier"
+                else get_cached_token_preview(mint)
+            )
+            self._send_json(200, payload)
         except ValueError as exc:
             self._send_json(400, {"error": str(exc)})
         except Exception as exc:
@@ -170,7 +176,7 @@ class X402RequestHandler(BaseHTTPRequestHandler):
         if path in ROUTE_HANDLERS:
             self._handle_paid_route(path, "GET")
             return
-        if path in {"/api/preview/radar", "/api/preview/token"}:
+        if path in {"/api/preview/radar", "/api/preview/token", "/v1/preview/solana-token-dossier"}:
             self._serve_preview_api(path)
             return
         cfg = self.server.node_config
@@ -192,7 +198,7 @@ class X402RequestHandler(BaseHTTPRequestHandler):
         elif path in {"/.well-known/agent.json", "/.well-known/agent-card.json"}:
             self._send_json(200, build_a2a_agent_card(cfg, base_url))
         elif path == "/llms.txt":
-            lines = [f"# {cfg.get('service_name')}", f"OpenAPI: {base_url}/openapi.json", f"A2A: {base_url}/.well-known/agent.json", f"MCP: {base_url}/mcp", f"PayTo (Solana USDC): {cfg['pay_to_solana']}"]
+            lines = [f"# {cfg.get('service_name')}", f"OpenAPI: {base_url}/openapi.json", f"A2A: {base_url}/.well-known/agent.json", f"MCP: {base_url}/mcp", f"Free Preview: GET {base_url}/v1/preview/solana-token-dossier?mint=<SPL_MINT>", f"PayTo (Solana USDC): {cfg['pay_to_solana']}"]
             if evm_pay_to:
                 lines.append(f"PayTo (Base USDC): {evm_pay_to}")
             lines += [f"- GET|POST {p}: {format_usdc_str(int(cfg['pricing_micro_usdc'].get(p, 5000)))} USDC — {s['description']}" for p, s in ROUTE_SPECS.items()]
@@ -232,6 +238,7 @@ class X402Server(ThreadingHTTPServer):
     def __init__(self, server_address: tuple[str, int], node_config: dict[str, Any]) -> None:
         self.node_config = node_config
         self.x402 = PayAIFacilitatorClient(node_config)
+        self.x402.warm_fee_payer_async()
         super().__init__(server_address, X402RequestHandler)
         host, port = self.server_address[:2]
         self.base_url = f"http://{host}:{port}"

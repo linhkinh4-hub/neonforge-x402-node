@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import re
+import threading
 import urllib.error
 import urllib.request
 from typing import Any
@@ -34,7 +35,13 @@ class PayAIFacilitatorClient:
         raw_evm = (os.environ.get("EVM_PAY_TO") or str(config.get("pay_to_evm") or "")).strip()
         self.pay_to_evm: str | None = raw_evm if EVM_ADDRESS_RE.match(raw_evm) else None
 
-    def _http_json(self, method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _http_json(
+        self,
+        method: str,
+        path: str,
+        body: dict[str, Any] | None = None,
+        timeout: int = 12,
+    ) -> dict[str, Any]:
         """Execute an HTTP JSON request against the PayAI facilitator."""
         url = f"{self.facilitator_url}{path}"
         data = json.dumps(body).encode("utf-8") if body is not None else None
@@ -43,7 +50,7 @@ class PayAIFacilitatorClient:
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"Facilitator {method} {path} failed: {exc}") from exc
@@ -53,7 +60,7 @@ class PayAIFacilitatorClient:
         if self._fee_payer_cache:
             return self._fee_payer_cache
         try:
-            supported = self._http_json("GET", "/supported")
+            supported = self._http_json("GET", "/supported", timeout=3)
             for kind in supported.get("kinds", []):
                 if kind.get("network") in {self.network_v1, self.network_v2} and kind.get("scheme") == "exact":
                     fee_payer = (kind.get("extra") or {}).get("feePayer")
@@ -64,6 +71,12 @@ class PayAIFacilitatorClient:
             LOGGER.warning("Falling back to cached PayAI feePayer due to error: %s", exc)
         self._fee_payer_cache = DEFAULT_SOLANA_FEE_PAYER
         return self._fee_payer_cache
+
+    def warm_fee_payer_async(self) -> None:
+        """Refresh live feePayer in the background without blocking HTTP responses."""
+        if self._fee_payer_cache:
+            return
+        threading.Thread(target=self.get_solana_fee_payer, daemon=True).start()
 
     def build_payment_requirements(
         self,
@@ -95,7 +108,7 @@ class PayAIFacilitatorClient:
                 "asset": self.asset_mint,
                 "payTo": self.pay_to,
                 "maxTimeoutSeconds": self.max_timeout,
-                "extra": {"feePayer": self.get_solana_fee_payer()},
+                "extra": {"feePayer": self._fee_payer_cache or DEFAULT_SOLANA_FEE_PAYER},
             }
         )
         return accepts

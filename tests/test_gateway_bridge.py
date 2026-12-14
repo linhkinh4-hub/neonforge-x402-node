@@ -38,7 +38,7 @@ class TestGatewayBridge(unittest.TestCase):
     def test_build_gateway_openapi_30_bundles(self) -> None:
         cfg = load_config()
         base = "https://neonforge-x402-node.onrender.com"
-        for bundle, expected_count in [("solana-defi", 10), ("brand-web", 4), ("domain-security", 3), ("all", 18)]:
+        for bundle, expected_count in [("solana-defi", 10), ("brand-web", 4), ("domain-security", 3), ("all", 20)]:
             doc = gateway_bridge.build_gateway_openapi_30(cfg, base, bundle)
             self.assertEqual(doc["openapi"], "3.0.3")
             self.assertEqual(len(doc["paths"]), expected_count)

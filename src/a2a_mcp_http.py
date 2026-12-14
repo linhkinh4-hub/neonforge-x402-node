@@ -34,9 +34,9 @@ def build_a2a_agent_card(cfg: dict[str, Any], base_url: str) -> dict[str, Any]:
     return {
         "schemaVersion": "1.0",
         "humanReadableId": "neonforge/x402-alpha-agent",
-        "agentVersion": "2.4.0",
+        "agentVersion": "2.5.0",
         "name": str(cfg.get("service_name", "NeonForge x402 Node")),
-        "description": "Pay-per-call Solana intelligence, Polymarket CLOB orderbook edge, Jupiter V6 quotes & web audits via x402 v2, HTTP MCP, and A2A.",
+        "description": "High-value Solana SPL rug/whale/Jupiter dossiers ($0.15), web security & AI-GEO audit dossiers ($0.20), and Polymarket edge via x402 v2, HTTP MCP, and A2A.",
         "provider": {"name": "NeonForge", "url": "https://github.com/linhkinh4-hub/neonforge-x402-node"},
         "supportedInterfaces": [
             {"transport": "http", "protocol": "mcp-jsonrpc", "url": f"{clean_base}/mcp", "preferred": True},

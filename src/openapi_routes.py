@@ -186,4 +186,22 @@ ROUTE_SPECS: dict[str, dict[str, Any]] = {
         "description": "Queries DNS-over-HTTPS A/AAAA/MX/NS/TXT records, SPF/DMARC email security posture, and RDAP registration info",
         "example_output": {"ok": True, "route": "/v1/dns/domain-intel", "data": {"domain": "example.com", "email_security": {"has_spf": True, "has_dmarc": True}}},
     },
+    "/v1/bundle/solana-token-dossier": {
+        "field": "mint",
+        "required": True,
+        "field_desc": "Solana SPL token mint address (base58) for full due-diligence bundle",
+        "sample": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "summary": "Full Solana SPL Token Dossier (Rug-Check + Whales + Jupiter Exit Quote)",
+        "description": "All-in-one pre-trade Solana SPL due diligence dossier: combines RugCheck/DexScreener risk score, top-20 whale concentration, and live Jupiter V6 USDC exit liquidity in one x402 call ($0.15 USDC). Free preview at GET /v1/preview/solana-token-dossier.",
+        "example_output": {"ok": True, "route": "/v1/bundle/solana-token-dossier", "data": {"verdict": "SAFE", "safety_score": 88, "bundle_price_usdc": "0.15"}},
+    },
+    "/v1/bundle/web-security-geo-dossier": {
+        "field": "url",
+        "required": True,
+        "field_desc": "Public domain or HTTPS URL for full security, DNS, tech-stack, and AI-GEO audit",
+        "sample": "https://x402.org",
+        "summary": "Full Web Security, DNS, Tech-Stack & AI-GEO Audit Dossier",
+        "description": "All-in-one domain & web due diligence dossier: combines TLS/SSL + security header grade, CDN/tech-stack fingerprint, DNS/SPF/DMARC/RDAP check, and AI-search GEO/llms.txt audit in one x402 call ($0.20 USDC).",
+        "example_output": {"ok": True, "route": "/v1/bundle/web-security-geo-dossier", "data": {"security_grade": "A", "geo_seo_score": 85, "bundle_price_usdc": "0.20"}},
+    },
 }

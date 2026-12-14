@@ -11,11 +11,13 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 from pathlib import Path
 
 LAB_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(LAB_ROOT / "src"))
 
+from analyzer_bundles import build_solana_token_dossier, build_web_security_geo_dossier
 from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
 from analyzer_chain import _solana_rpc, audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
 from analyzer_market import compute_crypto_indicators
@@ -59,16 +61,18 @@ class TestNeonForgeX402Node(unittest.TestCase):
             with urllib.request.urlopen(f"{base}/health", timeout=5) as r:
                 health = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(health["status"], "ok")
-                self.assertEqual(health["endpoints"], 18)
+                self.assertEqual(health["endpoints"], 20)
 
             with urllib.request.urlopen(f"{base}/openapi.json", timeout=5) as r:
                 spec = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(spec["openapi"], "3.1.0")
                 self.assertEqual(spec["info"]["contact"]["email"], "linhkinh4@gmail.com")
-                self.assertEqual(len(spec["paths"]), 20)
+                self.assertEqual(len(spec["paths"]), 23)
                 self.assertEqual(spec["paths"]["/v1/ping"]["get"]["x-payment-info"]["price"]["amount"], "0.001")
                 self.assertEqual(spec["paths"]["/v1/defi/protocol-tvl"]["get"]["x-payment-info"]["price"]["amount"], "0.002")
                 self.assertEqual(spec["paths"]["/v1/polymarket/edge"]["get"]["x-payment-info"]["price"]["amount"], "0.015")
+                self.assertEqual(spec["paths"]["/v1/bundle/solana-token-dossier"]["post"]["x-payment-info"]["price"]["amount"], "0.15")
+                self.assertEqual(spec["paths"]["/v1/bundle/web-security-geo-dossier"]["post"]["x-payment-info"]["price"]["amount"], "0.2")
                 for route in ROUTE_HANDLERS:
                     self.assertIn("get", spec["paths"][route])
                     self.assertIn("post", spec["paths"][route])
@@ -85,7 +89,7 @@ class TestNeonForgeX402Node(unittest.TestCase):
             with urllib.request.urlopen(f"{base}/.well-known/x402", timeout=5) as r:
                 catalog = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(catalog["x402Version"], 2)
-                self.assertEqual(len(catalog["services"]), 18)
+                self.assertEqual(len(catalog["services"]), 20)
 
             for method, path, body_bytes, expected_amt in (
                 ("GET", "/v1/ping", None, "1000"),
@@ -94,6 +98,8 @@ class TestNeonForgeX402Node(unittest.TestCase):
                 ("GET", "/v1/polymarket/edge", None, "15000"),
                 ("GET", "/v1/solana/token-risk", None, "10000"),
                 ("POST", "/v1/audit/web-geo", b"", "10000"),
+                ("POST", "/v1/bundle/solana-token-dossier", b"", "150000"),
+                ("POST", "/v1/bundle/web-security-geo-dossier", b"", "200000"),
             ):
                 req = urllib.request.Request(
                     f"{base}{path}",
@@ -201,7 +207,7 @@ class TestNeonForgeX402Node(unittest.TestCase):
         )
         lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
         tool_names = [t["name"] for t in lines[1]["result"]["tools"]]
-        self.assertEqual(len(tool_names), 18)
+        self.assertEqual(len(tool_names), 20)
         self.assertIn("audit_ssl_and_headers", tool_names)
         self.assertIn("detect_web_tech_stack", tool_names)
         self.assertIn("inspect_dns_domain", tool_names)
@@ -210,6 +216,8 @@ class TestNeonForgeX402Node(unittest.TestCase):
         self.assertIn("get_polymarket_edge", tool_names)
         self.assertIn("get_jupiter_quote", tool_names)
         self.assertIn("audit_solana_whales", tool_names)
+        self.assertIn("get_solana_token_dossier", tool_names)
+        self.assertIn("get_web_security_geo_dossier", tool_names)
 
     def test_a2a_remote_mcp_terminal_and_telegram_webhook(self) -> None:
         cfg = load_config()
@@ -221,7 +229,7 @@ class TestNeonForgeX402Node(unittest.TestCase):
             with urllib.request.urlopen(f"{base}/.well-known/agent.json", timeout=5) as r:
                 card = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(card["schemaVersion"], "1.0")
-                self.assertEqual(len(card["skills"]), 18)
+                self.assertEqual(len(card["skills"]), 20)
 
             with urllib.request.urlopen(f"{base}/", timeout=5) as r:
                 html_body = r.read().decode("utf-8")
@@ -229,7 +237,7 @@ class TestNeonForgeX402Node(unittest.TestCase):
 
             for method_name, check_fn in (
                 ("initialize", lambda d: self.assertEqual(d["result"]["serverInfo"]["name"], "neonforge-x402-mcp")),
-                ("tools/list", lambda d: self.assertEqual(len(d["result"]["tools"]), 18)),
+                ("tools/list", lambda d: self.assertEqual(len(d["result"]["tools"]), 20)),
             ):
                 req = urllib.request.Request(
                     f"{base}/mcp",
@@ -268,6 +276,15 @@ class TestNeonForgeX402Node(unittest.TestCase):
                 radar = json.loads(r.read().decode("utf-8"))
                 self.assertIn("polymarket", radar)
                 self.assertIn("trending", radar)
+
+            with urllib.request.urlopen(
+                f"{base}/v1/preview/solana-token-dossier?mint=So11111111111111111111111111111111111111112",
+                timeout=20,
+            ) as r:
+                preview = json.loads(r.read().decode("utf-8"))
+                self.assertTrue(preview["preview_only"])
+                self.assertEqual(preview["full_dossier_x402"], "/v1/bundle/solana-token-dossier")
+                self.assertEqual(preview["price_usdc"], "0.15")
         finally:
             srv.shutdown()
             srv.server_close()
@@ -277,6 +294,30 @@ class TestNeonForgeX402Node(unittest.TestCase):
         text, buttons = build_alpha_digest()
         self.assertIn("NeonForge 4h Alpha Radar", text)
         self.assertTrue(buttons and "jup.ag/swap" in buttons[0][1]["url"])
+
+    def test_bundle_analyzers_combine_signals(self) -> None:
+        with (
+            mock.patch("analyzer_bundles.audit_solana_token_risk", return_value={"mint": "M1", "symbol": "TOK", "verdict": "SAFE", "safety_score": 90, "agent_action_hint": "ALLOW_SWAP"}),
+            mock.patch("analyzer_bundles.audit_solana_whales", return_value={"top10_pct": 25.0, "whale_verdict": "DISTRIBUTED"}),
+            mock.patch("analyzer_bundles.get_jupiter_quote", return_value={"out_amount": "12345", "impact_verdict": "LOW_IMPACT"}),
+        ):
+            tok = build_solana_token_dossier("M1")
+            self.assertEqual(tok["bundle_price_usdc"], "0.15")
+            self.assertEqual(tok["symbol"], "TOK")
+            self.assertEqual(tok["whale_concentration"]["whale_verdict"], "DISTRIBUTED")
+            self.assertEqual(tok["jupiter_exit_quote"]["out_amount"], "12345")
+
+        with (
+            mock.patch("analyzer_bundles.audit_ssl_and_headers", return_value={"security_score": 88, "grade": "A"}),
+            mock.patch("analyzer_bundles.detect_web_tech_stack", return_value={"detected_technologies": ["Cloudflare"]}),
+            mock.patch("analyzer_bundles.inspect_dns_domain", return_value={"email_security": {"has_spf": True, "has_dmarc": True}}),
+            mock.patch("analyzer_bundles.audit_web_geo", return_value={"geo_seo_score": 82}),
+        ):
+            web = build_web_security_geo_dossier("example.com")
+            self.assertEqual(web["bundle_price_usdc"], "0.20")
+            self.assertEqual(web["target_url"], "https://example.com")
+            self.assertEqual(web["security_grade"], "A")
+            self.assertEqual(web["geo_seo_score"], 82)
 
 
 if __name__ == "__main__":

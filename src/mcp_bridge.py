@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
 from analyzer_brand import check_brand_availability
+from analyzer_bundles import build_solana_token_dossier, build_web_security_geo_dossier
 from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
 from analyzer_defi import get_defi_protocol_tvl, get_evm_gas_oracle
 from analyzer_market import compute_crypto_indicators
@@ -35,7 +36,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "check_brand_availability", "description": "Live brand name check across RDAP domains, public social handles, App Store & trademarks (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}, "extensions": {"type": "string"}, "platforms": {"type": "string"}}, "required": ["name"]}},
     {"name": "audit_ssl_and_headers", "description": "Inspect TLS certificate expiry/SANs and 8 HTTP security headers with A+-F grade (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
     {"name": "detect_web_tech_stack", "description": "Fingerprint CDN, hosting, frontend/CMS stack, analytics & crawl files (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
-    {"name": "inspect_dns_domain", "description": "Query DNS-over-HTTPS A/AAAA/MX/NS/TXT records, SPF/DMARC posture, and RDAP (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"domain": {"type": "string"}}, "required": ["domain"]}},
+    {"name": "inspect_dns_domain", "description": "Query DNS-over-HTTPS A/AAAA/MX/NS/TXT records, SPF/DMARC posture, and RDAP (0.005 USDC x402).", "inputSchema": {"type": "object", "properties": {"domain": {"type": "string", "description": "Public domain name (e.g. example.com)"}}, "required": ["domain"]}},
+    {"name": "get_solana_token_dossier", "description": "Use this BEFORE swapping or sniping any Solana SPL token: runs full RugCheck safety score, DEX liquidity/buy-sell pressure, top-20 whale concentration, and live Jupiter V6 USDC exit quote in one call (0.15 USDC x402).", "inputSchema": {"type": "object", "properties": {"mint": {"type": "string", "description": "Solana SPL token mint address (base58)"}}, "required": ["mint"]}},
+    {"name": "get_web_security_geo_dossier", "description": "Use this to run a complete security, infrastructure & AI-readiness audit of any public website/domain: combines TLS cert & HTTP header A+-F grade, CDN/framework stack, DNS/SPF/DMARC/RDAP, and llms.txt/JSON-LD GEO score in one call (0.20 USDC x402).", "inputSchema": {"type": "object", "properties": {"url": {"type": "string", "description": "Public domain or HTTPS URL (e.g. https://x402.org)"}}, "required": ["url"]}},
 ]
 
 TOOL_DISPATCH: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
@@ -57,6 +60,8 @@ TOOL_DISPATCH: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]]
     "audit_ssl_and_headers": ("/v1/security/ssl-headers", lambda a: audit_ssl_and_headers(str(a.get("url") or ""))),
     "detect_web_tech_stack": ("/v1/web/tech-stack", lambda a: detect_web_tech_stack(str(a.get("url") or ""))),
     "inspect_dns_domain": ("/v1/dns/domain-intel", lambda a: inspect_dns_domain(str(a.get("domain") or ""))),
+    "get_solana_token_dossier": ("/v1/bundle/solana-token-dossier", lambda a: build_solana_token_dossier(str(a.get("mint") or ""))),
+    "get_web_security_geo_dossier": ("/v1/bundle/web-security-geo-dossier", lambda a: build_web_security_geo_dossier(str(a.get("url") or ""))),
 }
 
 
@@ -89,7 +94,7 @@ def handle_rpc(msg: dict[str, Any]) -> dict[str, Any] | None:
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "neonforge-x402-mcp", "version": "2.4.0"},
+                "serverInfo": {"name": "neonforge-x402-mcp", "version": "2.5.0"},
             },
         }
     if method == "tools/list":

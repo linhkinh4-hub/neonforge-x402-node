@@ -1,4 +1,4 @@
-"""HTTP route handler registry mapping all 18 NeonForge endpoints."""
+"""HTTP route handler registry mapping all 20 NeonForge endpoints."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from typing import Any, Callable
 
 from analyzer_alpha import audit_solana_whales, get_jupiter_quote, get_polymarket_edge
 from analyzer_brand import check_brand_availability
+from analyzer_bundles import build_solana_token_dossier, build_web_security_geo_dossier
 from analyzer_chain import audit_solana_wallet, decode_solana_tx, get_solana_trending, solana_ping
 from analyzer_defi import get_defi_protocol_tvl, get_evm_gas_oracle
 from analyzer_market import compute_crypto_indicators
@@ -29,6 +30,7 @@ ROUTE_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "/v1/solana/tx-decode": lambda body: decode_solana_tx(str(body.get("signature") or "")),
     "/v1/crypto/indicators": lambda body: compute_crypto_indicators(str(body.get("symbol") or ""), str(body.get("interval") or "1h")),
     "/v1/solana/token-risk": lambda body: audit_solana_token_risk(str(body.get("mint") or "")),
+    "/v1/bundle/solana-token-dossier": lambda body: build_solana_token_dossier(str(body.get("mint") or "")),
     "/v1/extract/clean-doc": lambda body: extract_clean_doc(str(body.get("url") or "")),
     "/v1/audit/web-geo": lambda body: audit_web_geo(str(body.get("url") or "")),
     "/v1/audit/github-repo": lambda body: audit_github_repo(str(body.get("repo_url") or "")),
@@ -42,4 +44,5 @@ ROUTE_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "/v1/security/ssl-headers": lambda body: audit_ssl_and_headers(str(body.get("url") or "")),
     "/v1/web/tech-stack": lambda body: detect_web_tech_stack(str(body.get("url") or "")),
     "/v1/dns/domain-intel": lambda body: inspect_dns_domain(str(body.get("domain") or "")),
+    "/v1/bundle/web-security-geo-dossier": lambda body: build_web_security_geo_dossier(str(body.get("url") or "")),
 }
