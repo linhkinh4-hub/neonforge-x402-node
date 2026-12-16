@@ -1,5 +1,7 @@
 # NeonForge Alpha Terminal — x402 v2, Remote HTTP MCP, Google A2A & Telegram Signal Bot
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-linhkinh4-hub-neonforge-x402-node-48a051cf/badge.svg)](https://www.tensorblock.co/mcp/servers/github-linhkinh4-hub-neonforge-x402-node-48a051cf)
+
 [![linhkinh4-hub/neonforge-x402-node MCP server](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node/badges/score.svg)](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node)
 [![NeonForge x402 Node MCP connector](https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node/badges/score.svg)](https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node)
 
