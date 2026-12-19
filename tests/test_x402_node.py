@@ -57,7 +57,15 @@ class TestNeonForgeX402Node(unittest.TestCase):
         thread = threading.Thread(target=srv.serve_forever, daemon=True)
         thread.start()
         try:
-            base = srv.base_url
+            with mock.patch("server.append_ledger"):
+                self._run_server_discovery_checks(srv.base_url)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            thread.join(timeout=3)
+
+    def _run_server_discovery_checks(self, base: str) -> None:
+        if True:
             with urllib.request.urlopen(f"{base}/health", timeout=5) as r:
                 health = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(health["status"], "ok")
@@ -119,10 +127,6 @@ class TestNeonForgeX402Node(unittest.TestCase):
                 self.assertEqual(accept["network"], "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp")
                 self.assertEqual(accept["payTo"], "HSqNPjiS2tDkXZ4NgxBtECwEyfSeFQS5kVTZZMfdTsrz")
                 self.assertEqual(accept["amount"], expected_amt)
-        finally:
-            srv.shutdown()
-            srv.server_close()
-            thread.join(timeout=3)
 
     def test_optional_evm_pay_to_and_network_matching(self) -> None:
         cfg = load_config()
@@ -225,7 +229,15 @@ class TestNeonForgeX402Node(unittest.TestCase):
         thread = threading.Thread(target=srv.serve_forever, daemon=True)
         thread.start()
         try:
-            base = srv.base_url
+            with mock.patch("server.append_ledger"), mock.patch("a2a_mcp_http.append_ledger"):
+                self._run_a2a_remote_mcp_checks(srv.base_url)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            thread.join(timeout=3)
+
+    def _run_a2a_remote_mcp_checks(self, base: str) -> None:
+        if True:
             with urllib.request.urlopen(f"{base}/.well-known/agent.json", timeout=5) as r:
                 card = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(card["schemaVersion"], "1.0")
@@ -285,10 +297,6 @@ class TestNeonForgeX402Node(unittest.TestCase):
                 self.assertTrue(preview["preview_only"])
                 self.assertEqual(preview["full_dossier_x402"], "/v1/bundle/solana-token-dossier")
                 self.assertEqual(preview["price_usdc"], "0.15")
-        finally:
-            srv.shutdown()
-            srv.server_close()
-            thread.join(timeout=3)
 
     def test_broadcast_alpha_digest_dry_run(self) -> None:
         text, buttons = build_alpha_digest()

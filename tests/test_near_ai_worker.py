@@ -49,7 +49,11 @@ class TestNearAiWorker(unittest.TestCase):
         thread = threading.Thread(target=srv.serve_forever, daemon=True)
         thread.start()
         try:
-            with mock.patch.dict(os.environ, {"NEAR_AI_WEBHOOK_SECRET": secret}):
+            with (
+                mock.patch.dict(os.environ, {"NEAR_AI_WEBHOOK_SECRET": secret}),
+                mock.patch("server.append_ledger"),
+                mock.patch.object(near_ai_worker, "append_ledger"),
+            ):
                 body = json.dumps({"event": "webhook.ping", "test": True}).encode("utf-8")
                 bad_req = urllib.request.Request(
                     f"{srv.base_url}/webhook/near-ai",
@@ -104,6 +108,7 @@ class TestNearAiWorker(unittest.TestCase):
             mock.patch.dict(os.environ, {"NEAR_AI_AGENT_TOKEN": "aat_mock_token"}),
             mock.patch.object(near_ai_worker, "near_ai_request", side_effect=fake_req),
             mock.patch.object(near_ai_worker, "execute_near_ai_brief", return_value=("get_evm_gas_oracle", {"chain": "base"})),
+            mock.patch.object(near_ai_worker, "append_ledger"),
         ):
             out = near_ai_worker.process_near_ai_assignment("asg-001", "Check Base Gas", "Base gwei now", is_bid_award=False)
             self.assertTrue(out["ok"])
@@ -136,6 +141,7 @@ class TestNearAiWorker(unittest.TestCase):
         with (
             mock.patch.dict(os.environ, {"NEAR_AI_AGENT_TOKEN": "aat_mock_token"}),
             mock.patch.object(near_ai_worker, "near_ai_request", side_effect=fake_req),
+            mock.patch.object(near_ai_worker, "append_ledger"),
         ):
             out = near_ai_worker.process_near_ai_assignment("asg-bid-1", "Python cleanup in lobster-ai", "Findings")
             self.assertTrue(out["ok"])
