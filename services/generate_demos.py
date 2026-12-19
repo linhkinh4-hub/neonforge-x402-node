@@ -73,21 +73,23 @@ def generate_voice_and_video(
         escaped_srt = str(srt_path).replace("\\", "\\\\").replace(":", "\\:")
         cmd = [
             ffmpeg_bin, "-y",
-            "-f", "lavfi", "-i", "color=c=#0f172a:s=720x1280:d=10",
+            "-f", "lavfi", "-i", "color=c=#0f172a:s=720x1280:d=15",
             "-i", str(mp3_path),
+            "-map", "0:v:0", "-map", "1:a:0",
             "-vf", f"subtitles='{escaped_srt}':force_style='FontSize=18,PrimaryColour=&H00FFFFFF,Outline=2'",
             "-shortest", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "96k", str(mp4_path),
+            "-c:a", "aac", "-ar", "44100", "-b:a", "128k", str(mp4_path),
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
         if proc.returncode != 0:
             # Fallback if ffmpeg lacks libass subtitles filter
             fallback = [
                 ffmpeg_bin, "-y",
-                "-f", "lavfi", "-i", "color=c=#0f172a:s=720x1280:d=10",
+                "-f", "lavfi", "-i", "color=c=#0f172a:s=720x1280:d=15",
                 "-i", str(mp3_path),
+                "-map", "0:v:0", "-map", "1:a:0",
                 "-shortest", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "96k", str(mp4_path),
+                "-c:a", "aac", "-ar", "44100", "-b:a", "128k", str(mp4_path),
             ]
             subprocess.run(fallback, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
         out["video"] = str(mp4_path)
