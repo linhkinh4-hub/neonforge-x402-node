@@ -67,6 +67,16 @@ class TestMakefunEv(unittest.TestCase):
                 "entryFeeUsd": None, "potUsd": "2.00", "paidPlaces": 3, "submissionCount": 6261,
                 "deadline": "2026-12-12T00:00:00Z", "reproduce": "makefun grade-local",
             }, "crowded_low_prob"),
+            ("crowded_ratio_over_20", {
+                "slug": "too-many-no-grader", "title": "Python Scraper", "category": "Code", "status": "open",
+                "entryFeeUsd": None, "potUsd": "50.00", "paidPlaces": 2, "submissionCount": 90,
+                "deadline": "2026-12-13T07:00:00Z",
+            }, "crowded_ratio_over_20"),
+            ("ev_below_cost", {
+                "slug": "tiny-ev", "title": "Tiny Python CLI", "category": "Code", "status": "open",
+                "entryFeeUsd": None, "potUsd": "3.00", "paidPlaces": 3, "submissionCount": 20,
+                "deadline": "2026-12-13T07:00:00Z",
+            }, "ev_below_cost"),
         ]
         for label, payload, expected_reason in cases:
             with self.subTest(label=label):
@@ -126,7 +136,7 @@ class TestMakefunEv(unittest.TestCase):
         alerts: list[str] = []
         watcher_makefun.check_superteam_bounties(state, alerts, self.NOW_ISO, http_fn=lambda _u: rows)
         self.assertEqual(len(alerts), 1)
-        self.assertIn("[SUPERTEAM USDC] 350 USDC", alerts[0])
+        self.assertIn("[SUPERTEAM USDC/BOUNTY] 350 USDC", alerts[0])
         self.assertIn("corium-x-thread", alerts[0])
 
         alerts.clear()

@@ -14,17 +14,14 @@ from watcher_helpers import http_json, read_env_key
 LOGGER = logging.getLogger("neonforge.watcher.makefun")
 
 MAKEFUN_COMPETITIONS_URL = "https://make.fun/api/competitions?status=open&limit=100"
-SUPERTEAM_BOUNTIES_URL = "https://superteam.fun/api/listings?take=30&status=open&type=bounty"
+SUPERTEAM_BOUNTIES_URL = "https://superteam.fun/api/listings?take=50&status=open"
 DESKCREW_BOUNTIES_URL = "https://deskcrew.io/api/arena/contests"
 SUPERTEAM_TOKENS = frozenset({"USDC", "SOL", "USDG"})
-SUPERTEAM_BLOCKED = ("fund your agent wallet", "deposit")
+SUPERTEAM_BLOCKED = ("fund your agent wallet", "deposit", "post publicly on x", "random selection", "raffle")
 MAKEFUN_SOLANA_WALLET = "53s75mm3mRi3DpzH95cMgMX2LciPp9CuebhskfPbjyU6"
 MAKEFUN_ENV_PATH = Path.home() / ".config/auto-bounty/makefun.env"
-MAKEFUN_TRACKED_SUBS = (
-    ("01a2618e-98be-775d-819e-47a44f2bfe0d", "AgentQuest-1Sentence"),
-    ("01a261ad-d76c-7016-9b00-bf79a93f1935", "BTC-Ledger-50"),
-    ("01a26422-5e1b-7282-be08-22cc67d410ab", "BTC-Ledger-50-v2"),
-)
+TRACKED_SUBS_FILE = Path(__file__).resolve().parent.parent / "state/tracked_makefun_subs.json"
+MAKEFUN_TRACKED_SUBS: tuple[tuple[str, str], ...] = ()
 
 
 def is_eligible_makefun_bounty(item: dict[str, Any], now_iso: str) -> bool:
@@ -63,19 +60,35 @@ def check_makefun_competitions(
     state["makefun_snipe_reminded"] = list(snipe_reminded)[-200:]
 
 
+def _load_tracked_subs() -> list[tuple[str, str]]:
+    """Return active make.fun submissions from MAKEFUN_TRACKED_SUBS or tracked_makefun_subs.json."""
+    subs = list(MAKEFUN_TRACKED_SUBS)
+    if TRACKED_SUBS_FILE.exists():
+        try:
+            loaded = json.loads(TRACKED_SUBS_FILE.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                subs.extend((str(r["id"]), str(r.get("label") or r["id"][:10])) for r in loaded if isinstance(r, dict) and r.get("id"))
+        except (OSError, json.JSONDecodeError, KeyError) as exc:
+            LOGGER.warning("Skipping unreadable tracked_makefun_subs.json: %s", exc)
+    return subs
+
+
 def check_makefun_submissions(
     state: dict[str, Any],
     alerts: list[str],
     http_fn: Callable[..., Any] | None = None,
 ) -> None:
-    """Check tracked make.fun submissions for stage, outcome, or payout updates."""
+    """Check active make.fun submissions for stage, outcome, or payout updates."""
+    subs = _load_tracked_subs()
+    if not subs:
+        return
     api_key = read_env_key(MAKEFUN_ENV_PATH, "MAKEFUN_API_KEY")
     if not api_key:
         return
     client = http_fn or http_json
     prev_map = dict(state.get("makefun_subs") or {})
     hdrs = {"x-api-key": api_key}
-    for sub_id, label in MAKEFUN_TRACKED_SUBS:
+    for sub_id, label in subs:
         d = client(f"https://make.fun/api/submissions/{sub_id}/status", headers=hdrs)
         if not isinstance(d, dict):
             continue
@@ -132,13 +145,16 @@ def check_superteam_bounties(
         deadline = str(item.get("deadline") or "")
         token = str(item.get("token") or "").upper()
         reward = float(item.get("rewardAmount") or 0.0)
+        subs = int((item.get("_count") or {}).get("Submission") or 0)
         blob = f"{item.get('title') or ''} {item.get('summary') or ''} {item.get('description') or ''}".lower()
-        is_deposit_trap = any(term in blob for term in SUPERTEAM_BLOCKED)
-        if slug not in seen and (not deadline or deadline > now_iso) and reward >= 20.0 and token in SUPERTEAM_TOKENS and not is_deposit_trap:
+        is_trap = any(term in blob for term in SUPERTEAM_BLOCKED)
+        low_competition = subs <= 30
+        if slug not in seen and (not deadline or deadline > now_iso) and reward >= 20.0 and token in SUPERTEAM_TOKENS and not is_trap and low_competition:
             title = str(item.get("title") or "")[:55]
+            kind_tag = str(item.get("type") or "bounty").upper()
             alerts.append(
-                f"[SUPERTEAM USDC] {reward:.0f} {token} | dl={deadline[:10]} | "
-                f"{title} (https://earn.superteam.fun/listings/bounty/{slug})"
+                f"[SUPERTEAM {token}/{kind_tag}] {reward:.0f} {token} | subs={subs} | dl={deadline[:10]} | "
+                f"{title} (https://superteam.fun/earn/listing/{slug})"
             )
         seen.add(slug)
 

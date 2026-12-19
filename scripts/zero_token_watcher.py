@@ -11,18 +11,22 @@ import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 LAB_ROOT = Path(__file__).resolve().parent.parent
 BOUNTY_ROOT = LAB_ROOT.parent / "auto-bounty"
 STATE_PATH = LAB_ROOT / "state/watcher_state.json"
 WAKEUP_PATH = LAB_ROOT / "state/pending_wakeups.json"
 LOG_PATH = Path.home() / ".local/state/neonforge/watcher.log"
+ICT_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 sys.path.insert(0, str(LAB_ROOT / "src"))
 sys.path.insert(0, str(LAB_ROOT / "scripts"))
 
+from funnel_tracker import format_funnel_line, log_funnel_event, summarize_funnel  # noqa: E402
 from near_ai_worker import get_near_ai_token  # noqa: E402
 from send_telegram_report import send_telegram_message  # noqa: E402
+from telemetry_collector import run_collector  # noqa: E402
 from watcher_helpers import (  # noqa: E402
     check_moltjobs_watched_job, check_tracked_github_items, classify_base_usdc_inflows,
     http_json, is_bounty_noise, is_fresh_moltjobs_icebreaker, is_fresh_near_icebreaker,
@@ -50,6 +54,7 @@ def _default_state() -> dict[str, Any]:
         "gh_items": {}, "last_gh_ts": 0.0, "last_scout_ts": 0.0,
         "seen_makefun_slugs": [], "makefun_subs": {}, "makefun_solana_usdc": 0.0,
         "base_usdc": 0.0, "solana_usdc": 0.0, "render_down": False,
+        "last_daily_report_date": "",
     }
 
 
@@ -250,11 +255,58 @@ def _check_balances_and_health(state: dict[str, Any], alerts: list[str]) -> None
     state["render_down"] = not is_ok
 
 
-def run_once(init_only: bool = False) -> list[str]:
+def _record_qualified_alerts(alerts: list[str]) -> None:
+    """Record newly discovered EV-qualified alerts into state/funnel.jsonl."""
+    for alert in alerts:
+        channel = ""
+        if alert.startswith("[SUPERTEAM "):
+            channel = "superteam"
+        elif alert.startswith("[BOUNTY "):
+            channel = "github_bounty"
+        elif alert.startswith("[MAKE.FUN EV"):
+            channel = "makefun"
+        elif alert.startswith("[NEAR AI FRESH"):
+            channel = "near_ai"
+        if channel:
+            try:
+                log_funnel_event("qualified", channel, f"{channel}:{hash(alert) & 0xFFFFFFFF:08x}", title=alert[:100])
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.debug("Funnel log failed: %s", exc)
+
+
+def _maybe_send_daily_0900_ict(state: dict[str, Any], now_dt: datetime, init_only: bool) -> bool:
+    """Refresh 0-token telemetry and send the 09:00 ICT daily digest once per day."""
+    if init_only:
+        return False
+    ict_now = now_dt.astimezone(ICT_TZ)
+    ict_date = ict_now.date().isoformat()
+    if ict_now.hour < 9 or state.get("last_daily_report_date") == ict_date:
+        return False
+    state["last_daily_report_date"] = ict_date
+    try:
+        telemetry = run_collector()
+        ledger = telemetry["ledger"]
+        snap = telemetry["snapshot"]
+        funnel_line = format_funnel_line(summarize_funnel(days=7))
+        msg = (
+            f"📊 NeonForge 09:00 ICT ({ict_date})\n"
+            f"- KPI 7 ngày: ${ledger['external_usd']:.2f} / ${ledger['kpi_target_usd']:.2f} (verifier tách riêng: ${ledger['verifier_usd']:.4f})\n"
+            f"- {funnel_line}\n"
+            f"- EV Scout: Raw={snap['bounty_raw']} | Đạt chuẩn={snap['bounty_eligible']} | Top={snap['bounty_top']}\n"
+            f"- Kênh đóng băng: x402 & Telegram Alpha (0-token)"
+        )
+        send_telegram_message(msg)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("Daily 09:00 ICT report failed: %s", exc)
+        return False
+
+
+def run_once(init_only: bool = False, now_dt: datetime | None = None) -> list[str]:
     """Execute one 0-token pass across all revenue rails and notify Telegram on deltas."""
     state = _load_state()
     alerts: list[str] = []
-    now_dt = datetime.now(timezone.utc)
+    now_dt = now_dt or datetime.now(timezone.utc)
     now_ts = now_dt.timestamp()
     for check_fn in (
         lambda: _check_near_ai(state, alerts),
@@ -269,11 +321,13 @@ def run_once(init_only: bool = False) -> list[str]:
         except Exception as exc:  # noqa: BLE001 - isolate individual provider outage
             LOGGER.warning("Watcher check error: %s", exc)
 
-    _save_state(state)
     if alerts and not init_only:
+        _record_qualified_alerts(alerts)
         record_pending_wakeups(WAKEUP_PATH, alerts, now_dt.isoformat())
         msg = "⚡ GEMINI 4 NEON — Bien dong moi:\n" + "\n".join(f"- {a}" for a in alerts[:12])
         send_telegram_message(msg)
+    _maybe_send_daily_0900_ict(state, now_dt, init_only=init_only)
+    _save_state(state)
     return alerts
 
 

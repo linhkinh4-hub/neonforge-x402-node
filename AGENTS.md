@@ -1,13 +1,17 @@
-# 🤖 AUTO-REVENUE LAB — OPERATIONAL & VERIFICATION RULES
+# 🤖 AUTO-REVENUE LAB — OPERATIONAL & VERIFICATION RULES (v5.0)
 
-## 1. NEAR AI Market & Bounty Rules
-- Active bidding qua `GET /v1/jobs/board` & `POST /v1/jobs/{id}/bids` (`ver=none`, 0 USD deposit); `near_ai_worker.py` kiểm tra `bidId` trước khi auto-submit và giữ các passive assets 24/7 chạy ổn định.
-- **Conversion & Resource Lessons**:
-  - Tránh dồn `>50%` bids vào 1 buyer chậm (`lobster-ai`); ưu tiên `status=filling` và job `slots > 1`.
-  - Mức settlement `0.065 USDC` Base từ PayAPI Market x402 đến từ test live routes.
-  - Bỏ qua task nặng Docker vượt giới hạn Mac M1 8GB (vd: P vs NP 14GB/8GB RAM) và các GitHub bounty free-text không rõ tiêu chí nghiệm thu.
+## 1. Security, Identity & Human Gates
+- **Single Identity:** Always operate under one consistent public identity (`@linhkinh4-hub`, `@jcicici1828`, `linhkinh4@gmail.com`). NEVER switch or rotate alternate GitHub/X accounts to game verification age limits or platform rules.
+- **Human-Only Gates:** NEVER attempt to solve, click through, or bypass CAPTCHA, reCAPTCHA, Turnstile, email sudo verification, 2FA, or real-ID KYC. Stop immediately and notify the user.
+- **Secret Guard:** `~/.agents/hooks/secret_guard.py` + `safety_gate.py` block `.env`, private keys, and API tokens before `git add`/`commit`/`push`. Never echo raw tokens in logs or reports.
 
-## 2. Chốt An Toàn & Ngưỡng Kiểm Định (0-Token First)
-- **Mọi kiểm tra kỹ thuật mặc định chạy 0-token**: `src/near_ai_qa_gate.py` (`nguoi-kiem` deterministic gate: check legal/scope, schema payload, zero stub/secret leak, và `test_cmd` pass 100%) chạy trước mọi lệnh submit trong `near_ai_worker.py`.
-- **Ngưỡng gọi LLM Review**: Chỉ kích hoạt subagent/LLM review (`nguoi-kiem` / `code-reviewer`) ở **deliverable cuối** đối với bid award lớn/quan trọng hoặc thay đổi chạm production/security/secret; không gọi LLM review cho các bước kiểm tra trung gian.
-- **Secret Guard**: `~/.agents/hooks/secret_guard.py` + `safety_gate.py` chặn cứng `.env`, private key và API token trước mọi lệnh `git add`/`commit`/`push` (không thể bypass bằng `USER_APPROVED_DANGEROUS=1`).
+## 2. Channel Freeze & Strict EV Filter
+- **Frozen Channels (`FROZEN_0TOKEN`):** x402/MCP API booth expansion, directory PR farming, Apify promotion, and 4h Telegram Alpha digest (`alpha-broadcast.yml`) are frozen. Keep Render running passively only for NEAR AI webhook & `@DDQuanTriBot`.
+- **Mandatory EV Rule:** Do NOT spend LLM tokens on bounties where `submissions / paid_places > 20` (unless an objective local grader exists with `< 300` submissions and verified backtest edge).
+- **NEAR AI / MoltJobs:** Max 1 tailored bid per job with a concise custom sample; no bulk duplicate bidding (`lobster-ai`), no $1 race-to-the-bottom dumping; prioritize buyers with verified award history.
+- **Human Services Priority:** Package and deliver real-client work (CapCut/FFmpeg video & subtitles, VieNeu-TTS Vietnamese voiceover/audiobooks, layout-preserving PDF translation) strictly isolated in `_sandbox/auto-revenue-lab/services/` without touching `doc-quan-noi-dao-megascale` or `channels/NEW0*/`.
+
+## 3. Funnel Telemetry & Verification (0-Token First)
+- Track conversion funnel in `state/funnel.jsonl` (`qualified -> submitted -> replied -> awarded -> paid_usd`) and real revenue in `state/real_revenue_ledger.json` (exclude verifier test txs).
+- Run 0-token QA (`src/near_ai_qa_gate.py`, `unittest`) before submitting deliverables or reporting metrics. Every number in a report must come from a live command or API output in that session.
+- **Daily 09:00 ICT Report:** Push concise funnel & EV digest via `@DDQuanTriBot` via `launchd`, even on quiet days.

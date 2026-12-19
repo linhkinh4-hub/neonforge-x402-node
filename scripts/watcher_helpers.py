@@ -35,11 +35,7 @@ NEAR_TEST_NOISE_TERMS = (
     "second job", "b account job", "new title after bid",
 )
 MOLTJOBS_WATCH_ID = "d9c069d8-4db1-4999-bf38-d1deebd63129"
-MOLTJOBS_WATCH_IDS = (
-    "8145f2cc-9be5-40af-9c98-fae72dfb9dff",
-    "16785a35-4f8f-46ba-8d2b-37250eeba689",
-    "9ab3e06a-1ca2-4ace-85e0-4e9ecc10f45a",
-)
+MOLTJOBS_WATCH_IDS: tuple[str, ...] = ()
 GITHUB_ENV_PATH = Path.home() / ".config/auto-bounty/github.env"
 
 

@@ -1,4 +1,4 @@
-"""Markdown scoreboard, daily log, and Obsidian sync helpers for telemetry_collector."""
+"""Markdown scoreboard, daily log, funnel summary, and Obsidian sync helpers."""
 
 from __future__ import annotations
 
@@ -8,13 +8,16 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from funnel_tracker import FUNNEL_PATH, format_funnel_line, summarize_funnel
+
 LOGGER = logging.getLogger("neonforge.telemetry.render")
 OBSIDIAN_DIR = Path("/Users/dangthithuylinh/Documents/Obsidian Vault/99_NeonForge_Autonomy_OS")
+FROZEN_CHANNELS = frozenset({"x402_node", "apify_solana_poly", "apify_multi_ats", "telegram_alpha"})
 
 
 def load_revenue_ledger(ledger_path: Path, stable_onchain: float) -> dict[str, Any]:
     """Split on-chain/platform revenue strictly into external customer KPI vs verifier test."""
-    default: dict[str, Any] = {"kpi_target_usd": 10.0, "verifier_test_baseline_usd": 0.075, "external_customer_entries": []}
+    default: dict[str, Any] = {"kpi_target_usd": 20.0, "verifier_test_baseline_usd": 0.11, "external_customer_entries": []}
     if ledger_path.exists():
         try:
             loaded = json.loads(ledger_path.read_text(encoding="utf-8"))
@@ -29,7 +32,7 @@ def load_revenue_ledger(ledger_path: Path, stable_onchain: float) -> dict[str, A
     verifier_usd = round(min(stable_onchain, baseline), 6)
     onchain_delta = max(0.0, round(stable_onchain - baseline, 6))
     return {
-        "kpi_target_usd": float(default.get("kpi_target_usd") or 10.0),
+        "kpi_target_usd": float(default.get("kpi_target_usd") or 20.0),
         "external_usd": round(explicit_ext + onchain_delta, 6),
         "explicit_external_usd": round(explicit_ext, 6),
         "onchain_unclassified_delta_usd": onchain_delta,
@@ -38,17 +41,19 @@ def load_revenue_ledger(ledger_path: Path, stable_onchain: float) -> dict[str, A
     }
 
 
-def _verdict(age_days: int, ext_rev_usd: float, ext_usage: bool) -> str:
-    """Compute strict v4.0 3-day Pivot/Kill verdict using external customer signal only."""
+def _verdict(key: str, age_days: int, ext_rev_usd: float, ext_usage: bool) -> str:
+    """Compute v5.0 channel status: frozen legacy booths vs active 72h conversion focus."""
+    if key in FROZEN_CHANNELS:
+        return "FROZEN_0TOKEN"
     if ext_rev_usd > 0.0:
         return "EXPAND"
-    if age_days >= 2 and not ext_usage:
-        return "PASSIVE_0TOKEN"
+    if age_days >= 3 and not ext_usage:
+        return "PIVOT_DUE"
     return "ACTIVE_PUSH" if ext_usage else f"INCUBATE_D{age_days}/3"
 
 
 def build_channels(snap: dict[str, Any], launches: dict[str, str], today: date, ledger: dict[str, Any]) -> list[dict[str, Any]]:
-    """Build per-channel P&L and 3-day verdict rows separating external vs verifier revenue."""
+    """Build per-channel P&L and v5.0 status rows separating external vs verifier revenue."""
     def age(key: str) -> int:
         return max(0, (today - date.fromisoformat(launches.get(key, today.isoformat()))).days)
 
@@ -56,18 +61,21 @@ def build_channels(snap: dict[str, Any], launches: dict[str, str], today: date, 
     pr_str = ", ".join(f"{k}={v.get('state')}({v.get('comments', 0)}c)" if isinstance(v, dict) else f"{k}={v}" for k, v in snap["prs"].items())
     ext_map = ledger["external_by_channel"]
     x402_ext = round(ext_map.get("x402_node", 0.0) + ledger["onchain_unclassified_delta_usd"], 4)
+    funnel = summarize_funnel(FUNNEL_PATH, days=7)["window"]
+    services_ext = round(ext_map.get("human_services", 0.0), 4)
     rows = [
-        ("x402_node", "NeonForge x402/MCP/A2A", x402_ext, ledger["verifier_usd"], snap["render_http"] == 200, f"HTTP {snap['render_http']} ; {pr_str}", "Push x402scan/MCP directories for 1st external caller"),
-        ("apify_solana_poly", "Apify Solana/Polymarket Intel", ext_map.get("apify_solana_poly", 0.0), 0.0, a1["users"] > 1, f"Public={a1['is_public']} Runs={a1['runs']} Users={a1['users']}", "Parked PASSIVE_0TOKEN (0 external users)"),
-        ("apify_multi_ats", "Apify Multi-ATS Jobs Scraper", ext_map.get("apify_multi_ats", 0.0), 0.0, a2["users"] > 1, f"Public={a2['is_public']} Runs={a2['runs']} Users={a2['users']}", "Parked PASSIVE_0TOKEN (0 external users)"),
-        ("telegram_alpha", "Telegram @neonforge_alpha_live", 0.0, 0.0, snap["tg_views"] >= 25, f"Subs={snap['tg_subs']} Posts={snap['tg_posts']} Views={snap['tg_views']}", "Parked PASSIVE_0TOKEN (0 traffic)"),
-        ("auto_bounty", "auto-bounty 2h Merit Scout", ext_map.get("auto_bounty", 0.0), 0.0, snap["bounty_eligible"] > 0, f"Raw={snap['bounty_raw']} Eligible={snap['bounty_eligible']}", "Passive launchd 2h scout; wake only on >=$10 kèo"),
+        ("human_services", "Human Services (CapCut/TTS/PDF)", services_ext, 0.0, True, f"Submitted={funnel['submitted']} Paid={services_ext:.2f}", "Primary focus: VN direct + Fiverr/Upwork demos"),
+        ("auto_bounty", "EV Bounty & NEAR/Superteam Scout", ext_map.get("auto_bounty", 0.0), 0.0, snap["bounty_eligible"] > 0, f"Raw={snap['bounty_raw']} Eligible={snap['bounty_eligible']}", "Strict EV (subs/places<=20) + fresh GH <6h 0-PR"),
+        ("x402_node", "NeonForge x402/MCP/A2A", x402_ext, ledger["verifier_usd"], False, f"HTTP {snap['render_http']} ; {pr_str}", "FROZEN: passive webhook/bot host only"),
+        ("apify_solana_poly", "Apify Solana/Polymarket Intel", ext_map.get("apify_solana_poly", 0.0), 0.0, False, f"Public={a1['is_public']} Runs={a1['runs']} Users={a1['users']}", "FROZEN (0 external buyers)"),
+        ("apify_multi_ats", "Apify Multi-ATS Jobs Scraper", ext_map.get("apify_multi_ats", 0.0), 0.0, False, f"Public={a2['is_public']} Runs={a2['runs']} Users={a2['users']}", "FROZEN (0 external buyers)"),
+        ("telegram_alpha", "Telegram @neonforge_alpha_live", 0.0, 0.0, False, f"Subs={snap['tg_subs']} Posts={snap['tg_posts']} Views={snap['tg_views']}", "FROZEN: 4h Alpha digest stopped"),
     ]
     return [
         {
             "key": k, "channel": name, "launched": launches.get(k, today.isoformat()),
             "age_days": age(k), "ext_usd": round(ext_r, 4), "ver_usd": round(ver_r, 4),
-            "usage": usage_str, "verdict": _verdict(age(k), ext_r, active), "next_action": nxt,
+            "usage": usage_str, "verdict": _verdict(k, age(k), ext_r, active), "next_action": nxt,
         }
         for k, name, ext_r, ver_r, active, usage_str, nxt in rows
     ]
@@ -75,13 +83,15 @@ def build_channels(snap: dict[str, Any], launches: dict[str, str], today: date, 
 
 def render_scoreboard(snap: dict[str, Any], channels: list[dict[str, Any]], warnings: list[str], ledger: dict[str, Any]) -> str:
     """Render PNL_SCOREBOARD.md separating External Customer KPI from Verifier Bot tests."""
+    funnel_line = format_funnel_line(summarize_funnel(FUNNEL_PATH, days=7))
     lines = [
-        "# NeonForge Autonomy OS — Asset P&L Scoreboard (v4.0)", "",
+        "# NeonForge Autonomy OS — Asset P&L Scoreboard (v5.0)", "",
         f"- **Updated (UTC):** `{snap['timestamp_utc']}`",
         f"- **External Customer Revenue (KPI):** **`${ledger['external_usd']:.4f} / ${ledger['kpi_target_usd']:.2f} USD`**",
         f"- **Verifier Bot Test Revenue (Excluded):** `${ledger['verifier_usd']:.4f} USD` (Base USDC `{snap['base_usdc']:.4f}`, Solana `{snap['sol_usdc'] + snap['sol_usdg']:.4f}`)",
+        f"- **Conversion Funnel:** {funnel_line}",
         f"- **Warnings:** `{', '.join(warnings) if warnings else 'None'}`", "",
-        "| Channel | Launched | Age (d) | External Rev (USD) | Verifier Test (USD) | Traffic / State | 3-Day Verdict | Next Action |",
+        "| Channel | Launched | Age (d) | External Rev (USD) | Verifier Test (USD) | Traffic / State | Status | Next Action |",
         "|---|---|---:|---:|---:|---|---|---|",
     ]
     for c in channels:
@@ -95,13 +105,15 @@ def render_daily_log(state: dict[str, Any], channels: list[dict[str, Any]], warn
     verdicts = " · ".join(f"{c['key']}:{c['verdict']}" for c in channels)
     a1, a2 = latest["apify"]["L6AmIg1EqHeAlYP9Q"], latest["apify"]["xgcTq8bKnoKO2OKkS"]
     pr_summary = " · ".join(f"{k}={v.get('state')}({v.get('comments', 0)}c)" if isinstance(v, dict) else f"{k}={v}" for k, v in latest["prs"].items())
+    funnel_line = format_funnel_line(summarize_funnel(FUNNEL_PATH, days=7))
     lines = [
-        "# NeonForge Daily Autonomy & Revenue Log", "",
+        "# NeonForge Daily Autonomy & Revenue Log (v5.0)", "",
         f"- **Updated (UTC):** `{latest['timestamp_utc']}` | **External Customer KPI:** `${ledger['external_usd']:.4f} / ${ledger['kpi_target_usd']:.2f}` | **Verifier Test (Excluded):** `${ledger['verifier_usd']:.4f}`",
+        f"- **Conversion Funnel:** {funnel_line}",
         f"- **Render Node:** `HTTP {latest['render_http']}` ({latest['latency_ms']} ms) | Settled=`{latest['render_settled']}` | PRs: {pr_summary}",
-        f"- **Apify Actors:** Intel(`{a1['is_public']}`, {a1['runs']}/{a1['users']}) | Multi-ATS(`{a2['is_public']}`, {a2['runs']}/{a2['users']})",
-        f"- **Telegram `@neonforge_alpha_live`:** Subs=`{latest['tg_subs']}` Posts=`{latest['tg_posts']}` Views=`{latest['tg_views']}` | **Bounty:** Raw=`{latest['bounty_raw']}` Eligible=`{latest['bounty_eligible']}`",
-        f"- **3-Day Verdicts:** {verdicts}",
+        f"- **Apify Actors (FROZEN):** Intel(`{a1['is_public']}`, {a1['runs']}/{a1['users']}) | Multi-ATS(`{a2['is_public']}`, {a2['runs']}/{a2['users']})",
+        f"- **Telegram `@neonforge_alpha_live` (FROZEN):** Subs=`{latest['tg_subs']}` Posts=`{latest['tg_posts']}` Views=`{latest['tg_views']}` | **EV Bounty:** Raw=`{latest['bounty_raw']}` Eligible=`{latest['bounty_eligible']}`",
+        f"- **Channel Status:** {verdicts}",
         f"- **Warnings:** `{', '.join(warnings) if warnings else 'None'}`", "",
         "## Daily Snapshots",
         "| Date (UTC) | On-Chain Stable | Render | Apify1 (R/U) | Apify2 (R/U) | TG (P/V) | Bounty |",

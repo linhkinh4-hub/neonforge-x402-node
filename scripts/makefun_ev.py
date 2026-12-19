@@ -153,16 +153,29 @@ def evaluate_makefun_bounty(item: dict[str, Any], now_iso: str) -> dict[str, Any
         return rec
 
     place_ratio = min(1.0, rec["paid_places"] / float(rec["subs"] + 1))
-    win_prob = min(0.85, place_ratio * (3.0 if has_grader else 2.0))
+    subs_per_place = rec["subs"] / float(rec["paid_places"])
+    win_prob = min(0.50, place_ratio * (1.25 if has_grader else 1.0))
     ev_usd = round(win_prob * (rec["pot_usd"] / float(rec["paid_places"])), 4)
     rank_score = round(ev_usd * (1.5 if has_grader else 1.0), 4)
-    rec.update({"place_ratio": place_ratio, "win_prob": win_prob, "ev_usd": ev_usd, "rank_score": rank_score})
+    rec.update({
+        "place_ratio": place_ratio,
+        "subs_per_place": round(subs_per_place, 2),
+        "win_prob": win_prob,
+        "ev_usd": ev_usd,
+        "rank_score": rank_score,
+    })
 
     if rec["subs"] > 1000 and ((not has_grader) or (place_ratio < 0.002 and ev_usd < 0.25)):
         rec["reject_reason"] = "crowded_low_prob"
         return rec
     if rec["pot_usd"] < 20.0 and rec["subs"] >= 300:
         rec["reject_reason"] = "small_pot_crowded"
+        return rec
+    if subs_per_place > 20.0 and not (has_grader and rec["subs"] < 300):
+        rec["reject_reason"] = "crowded_ratio_over_20"
+        return rec
+    if ev_usd < 0.25:
+        rec["reject_reason"] = "ev_below_cost"
         return rec
 
     rec["eligible"] = True

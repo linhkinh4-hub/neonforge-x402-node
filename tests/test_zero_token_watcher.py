@@ -218,15 +218,21 @@ class TestZeroTokenWatcher(unittest.TestCase):
         now_iso = "2026-12-11T07:00:00Z"
         good_quant = {
             "slug": "quant-open", "title": "Forecast Alpha", "status": "open",
-            "entryFeeUsd": 0, "rewardAmount": 50, "submissionCount": 420,
+            "entryFeeUsd": 0, "rewardAmount": 50, "paidPlaces": 3, "submissionCount": 42,
             "deadline": "2026-12-15T00:00:00Z", "description": "Causal ML script",
+        }
+        good_local_grader = {
+            "slug": "grader-open", "title": "BTC Causal Backtest", "status": "open",
+            "entryFeeUsd": 0, "rewardAmount": 50, "paidPlaces": 3, "submissionCount": 180,
+            "reproduce": "makefun grade-local", "deadline": "2026-12-15T00:00:00Z",
         }
         good_small = {
             "slug": "small-open", "title": "Mini Tool", "status": "open",
-            "entryFeeUsd": 0, "rewardAmount": 10, "submissionCount": 45,
+            "entryFeeUsd": 0, "rewardAmount": 10, "paidPlaces": 3, "submissionCount": 15,
             "deadline": "2026-12-15T00:00:00Z", "description": "Write CLI helper",
         }
         self.assertTrue(watcher_makefun.is_eligible_makefun_bounty(good_quant, now_iso))
+        self.assertTrue(watcher_makefun.is_eligible_makefun_bounty(good_local_grader, now_iso))
         self.assertTrue(watcher_makefun.is_eligible_makefun_bounty(good_small, now_iso))
         rejected = [
             {**good_quant, "entryFeeUsd": 5},
@@ -234,6 +240,7 @@ class TestZeroTokenWatcher(unittest.TestCase):
             {**good_quant, "description": "Must post on X to enter"},
             {**good_quant, "title": "One Sentence to Grow Foo", "submissionCount": 2000, "rewardAmount": 25},
             {**good_quant, "deadline": "2026-12-11T06:00:00Z"},
+            {**good_quant, "submissionCount": 420},
             {**good_small, "submissionCount": 500},
         ]
         for bad in rejected:
@@ -254,7 +261,14 @@ class TestZeroTokenWatcher(unittest.TestCase):
                 return {"stage": "final", "outcome": {"place": 2, "prizeUsd": 2}, "payout": "pending"}
             return {"stage": "scored", "outcome": None, "payout": None}
 
-        with mock.patch.object(watcher_makefun, "read_env_key", return_value="af_mock"):
+        tracked = (
+            ("01a2618e-98be-775d-819e-47a44f2bfe0d", "AgentQuest-1Sentence"),
+            ("01a261ad-d76c-7016-9b00-bf79a93f1935", "BTC-Ledger-50"),
+        )
+        with (
+            mock.patch.object(watcher_makefun, "MAKEFUN_TRACKED_SUBS", tracked),
+            mock.patch.object(watcher_makefun, "read_env_key", return_value="af_mock"),
+        ):
             watcher_makefun.check_makefun_submissions(state, alerts, http_fn=fake_sub)
         self.assertEqual(len(alerts), 1)
         self.assertIn("[MAKE.FUN RESULT] AgentQuest-1Sentence", alerts[0])
@@ -264,6 +278,35 @@ class TestZeroTokenWatcher(unittest.TestCase):
         watcher_makefun.check_makefun_wallet(state, alerts, "EPjFWdd5", http_fn=lambda _u, post_data=None: fake_sol)
         self.assertEqual(len(alerts), 1)
         self.assertIn("[MAKE.FUN SOLANA USDC +] 0.0000 -> 14.0000", alerts[0])
+
+    def test_daily_0900_ict_report_runs_once_per_day_and_funnel_logs(self) -> None:
+        from datetime import datetime, timezone
+        import funnel_tracker
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fpath = Path(tmpdir) / "funnel.jsonl"
+            funnel_tracker.log_funnel_event("qualified", "superteam", "st-1", "Deep Dive", funnel_path=fpath)
+            funnel_tracker.log_funnel_event("submitted", "superteam", "st-1", "Deep Dive", funnel_path=fpath)
+            summary = funnel_tracker.summarize_funnel(funnel_path=fpath, days=7)
+            self.assertEqual(summary["window"]["qualified"], 1)
+            self.assertEqual(summary["window"]["submitted"], 1)
+
+        state = zero_token_watcher._default_state()
+        sent: list[str] = []
+        fake_tel = {
+            "ledger": {"external_usd": 0.0, "kpi_target_usd": 20.0, "verifier_usd": 0.11},
+            "snapshot": {"bounty_raw": 12, "bounty_eligible": 2, "bounty_top": "Sample Bounty"},
+        }
+        morning_utc = datetime(2026, 12, 20, 2, 15, tzinfo=timezone.utc)  # 09:15 ICT
+        with (
+            mock.patch.object(zero_token_watcher, "run_collector", return_value=fake_tel),
+            mock.patch.object(zero_token_watcher, "send_telegram_message", side_effect=lambda m: sent.append(m)),
+        ):
+            self.assertTrue(zero_token_watcher._maybe_send_daily_0900_ict(state, morning_utc, init_only=False))
+            self.assertFalse(zero_token_watcher._maybe_send_daily_0900_ict(state, morning_utc, init_only=False))
+        self.assertEqual(len(sent), 1)
+        self.assertIn("NeonForge 09:00 ICT (2026-12-20)", sent[0])
+        self.assertIn("$0.00 / $20.00", sent[0])
 
 
 if __name__ == "__main__":
