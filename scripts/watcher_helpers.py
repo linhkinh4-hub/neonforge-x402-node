@@ -265,6 +265,53 @@ def check_moltjobs_watched_job(
     state["moltjobs_watches"] = prev_map
 
 
+ACTION_QUEUE_TIERS: tuple[tuple[str, str], ...] = (
+    ("[NEAR AI AWARD]", "money"),
+    ("[NEAR AI BUYER MSG]", "money"),
+    ("[MOLTJOBS ASSIGNED]", "money"),
+    ("[MOLTJOBS SALE +]", "money"),
+    ("[REAL EXTERNAL", "money"),
+    ("[MAKE.FUN DESK", "discovery"),
+    ("[MAKE.FUN EV", "discovery"),
+    ("[SUPERTEAM ", "discovery"),
+    ("[BOUNTY >=$10]", "discovery"),
+)
+
+
+def bounded_ordered(existing: list[str], additions: list[str], cap: int) -> list[str]:
+    """Deduplicate preserving insertion order and retain the most recent `cap` entries."""
+    return list(dict.fromkeys([*existing, *additions]))[-cap:]
+
+
+def append_action_queue(queue_path: Path, alerts: list[str], now_iso: str, cap: int = 50) -> int:
+    """Append Tier-1 actionable alerts (deduped) into state/action_queue.json; return added count."""
+    if not alerts:
+        return 0
+    existing: list[dict[str, str]] = []
+    if queue_path.exists():
+        try:
+            loaded = json.loads(queue_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                existing = [item for item in loaded if isinstance(item, dict)]
+        except (OSError, json.JSONDecodeError) as exc:
+            LOGGER.warning("Resetting unreadable action queue: %s", exc)
+    seen_alerts = {str(item.get("alert") or "") for item in existing}
+    added = 0
+    for alert in alerts:
+        if alert in seen_alerts:
+            continue
+        tier = next((t for prefix, t in ACTION_QUEUE_TIERS if alert.startswith(prefix)), "")
+        if not tier:
+            continue
+        existing.append({"ts": now_iso, "tier": tier, "alert": alert, "status": "pending"})
+        seen_alerts.add(alert)
+        added += 1
+    if added:
+        queue_path.parent.mkdir(parents=True, exist_ok=True)
+        queue_path.write_text(json.dumps(existing[-cap:], indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return added
+
+
 def record_pending_wakeups(wakeup_path: Path, alerts: list[str], now_iso: str) -> None:
     """Append newly triggered alert events to state/pending_wakeups.json, capped at 100 items."""
     if not alerts:

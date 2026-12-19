@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 MAKEFUN_OPEN_URL = "https://make.fun/api/competitions?status=open&limit=100"
+DESK_CAMPAIGNS_URL = "https://make.fun/api/desk/campaigns"
 
 OBJECTIVE_HARNESS_KINDS = frozenset({"btc-ledger/v1", "bars-replay/v1", "pumpfun-replay/v2"})
 OBJECTIVE_CATEGORIES = frozenset({"code", "trading", "quant", "data", "forecasting", "algorithms"})
@@ -112,14 +113,61 @@ def _base_record(item: dict[str, Any], has_grader: bool, hours_left: float | Non
     }
 
 
-def evaluate_makefun_bounty(item: dict[str, Any], now_iso: str) -> dict[str, Any]:
-    """Score and filter a make.fun bounty by $0 cost, objective grader, and EV."""
+def fetch_desk_campaigns(http_fn: Callable[..., Any] | None = None) -> dict[str, dict[str, Any]]:
+    """Fetch desk/v1 campaigns keyed by epoch_slug with real active contributor counts."""
+    try:
+        if http_fn is not None:
+            raw = http_fn(DESK_CAMPAIGNS_URL)
+        else:
+            req = urllib.request.Request(DESK_CAMPAIGNS_URL, headers={"User-Agent": "NeonForge/1.0"})
+            raw = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 - degrade cleanly if desk endpoint unreachable
+        _ = exc
+        return {}
+    campaigns = raw.get("campaigns") if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+    out: dict[str, dict[str, Any]] = {}
+    for c in campaigns or []:
+        if not isinstance(c, dict):
+            continue
+        epoch = str(c.get("epoch_slug") or "").strip()
+        if not epoch:
+            continue
+        counts = c.get("counts") or {}
+        record = c.get("record") or {}
+        out[epoch] = {
+            "slug": str(c.get("slug") or ""),
+            "contributors": int(counts.get("contributors") or 0),
+            "settled": int(counts.get("settled") or 0),
+            "repo_url": str(record.get("repo_url") or ""),
+            "units_mode": str(c.get("units_mode") or ""),
+        }
+    return out
+
+
+def evaluate_makefun_bounty(
+    item: dict[str, Any],
+    now_iso: str,
+    desk_map: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Score and filter a make.fun bounty by $0 cost, objective grader, desk contributors, and EV."""
     reproduce = str(item.get("reproduce") or "").lower()
     harness_kind = str(item.get("harnessKind") or "").lower()
-    has_grader = ("grade-local" in reproduce) or (harness_kind in OBJECTIVE_HARNESS_KINDS)
+    slug_str = str(item.get("slug") or "")
+    desk_info = (desk_map or {}).get(slug_str)
+    is_desk = (harness_kind == "desk/v1") or (desk_info is not None)
+    has_grader = is_desk or ("grade-local" in reproduce) or (harness_kind in OBJECTIVE_HARNESS_KINDS)
     deadline_str = str(item.get("deadline") or "")
     hours_left, snipe, urgency = _compute_timing(deadline_str, now_iso)
     rec = _base_record(item, has_grader, hours_left, snipe, urgency)
+
+    effective_subs = rec["subs"]
+    if is_desk:
+        rec["domain_kind"] = "desk_campaign"
+        if desk_info is not None:
+            effective_subs = int(desk_info.get("contributors") or 0)
+            rec["desk_contributors"] = effective_subs
+            rec["desk_settled"] = int(desk_info.get("settled") or 0)
+            rec["repo_url"] = str(desk_info.get("repo_url") or "")
 
     if str(item.get("status") or "").lower() != "open" or item.get("houseOnly"):
         rec["reject_reason"] = "not_open_or_house"
@@ -152,11 +200,11 @@ def evaluate_makefun_bounty(item: dict[str, Any], now_iso: str) -> dict[str, Any
         rec["reject_reason"] = "subjective_or_writing"
         return rec
 
-    place_ratio = min(1.0, rec["paid_places"] / float(rec["subs"] + 1))
-    subs_per_place = rec["subs"] / float(rec["paid_places"])
+    place_ratio = min(1.0, rec["paid_places"] / float(effective_subs + 1))
+    subs_per_place = effective_subs / float(rec["paid_places"])
     win_prob = min(0.50, place_ratio * (1.25 if has_grader else 1.0))
     ev_usd = round(win_prob * (rec["pot_usd"] / float(rec["paid_places"])), 4)
-    rank_score = round(ev_usd * (1.5 if has_grader else 1.0), 4)
+    rank_score = round(ev_usd * (2.0 if is_desk else (1.5 if has_grader else 1.0)), 4)
     rec.update({
         "place_ratio": place_ratio,
         "subs_per_place": round(subs_per_place, 2),
@@ -165,13 +213,13 @@ def evaluate_makefun_bounty(item: dict[str, Any], now_iso: str) -> dict[str, Any
         "rank_score": rank_score,
     })
 
-    if rec["subs"] > 1000 and ((not has_grader) or (place_ratio < 0.002 and ev_usd < 0.25)):
+    if effective_subs > 1000 and ((not has_grader) or (place_ratio < 0.002 and ev_usd < 0.25)):
         rec["reject_reason"] = "crowded_low_prob"
         return rec
-    if rec["pot_usd"] < 20.0 and rec["subs"] >= 300:
+    if rec["pot_usd"] < 20.0 and effective_subs >= 300:
         rec["reject_reason"] = "small_pot_crowded"
         return rec
-    if subs_per_place > 20.0 and not (has_grader and rec["subs"] < 300):
+    if subs_per_place > 20.0 and not (has_grader and effective_subs < 300):
         rec["reject_reason"] = "crowded_ratio_over_20"
         return rec
     if ev_usd < 0.25:
@@ -182,12 +230,16 @@ def evaluate_makefun_bounty(item: dict[str, Any], now_iso: str) -> dict[str, Any
     return rec
 
 
-def rank_makefun_bounties(items: list[dict[str, Any]], now_iso: str) -> list[dict[str, Any]]:
-    """Return eligible make.fun bounties sorted by objective grader and EV score."""
-    scored = [evaluate_makefun_bounty(it, now_iso) for it in items if isinstance(it, dict)]
+def rank_makefun_bounties(
+    items: list[dict[str, Any]],
+    now_iso: str,
+    desk_map: dict[str, dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Return eligible make.fun bounties sorted by desk/objective grader and EV score."""
+    scored = [evaluate_makefun_bounty(it, now_iso, desk_map=desk_map) for it in items if isinstance(it, dict)]
     eligible = [r for r in scored if r["eligible"]]
     eligible.sort(
-        key=lambda r: (r["has_local_grader"], r["rank_score"], r["place_ratio"], r["pot_usd"]),
+        key=lambda r: (r["domain_kind"] == "desk_campaign", r["has_local_grader"], r["rank_score"], r["place_ratio"], r["pot_usd"]),
         reverse=True,
     )
     return eligible
@@ -195,14 +247,39 @@ def rank_makefun_bounties(items: list[dict[str, Any]], now_iso: str) -> list[dic
 
 def format_ev_alert(ev: dict[str, Any], prefix: str = "MAKE.FUN EV") -> str:
     """Format a compact single-line Telegram alert for an eligible bounty."""
-    grader_tag = "local-grader" if ev["has_local_grader"] else "code/quant"
+    if ev.get("domain_kind") == "desk_campaign":
+        contrib = ev.get("desk_contributors", ev["subs"])
+        grader_tag = f"desk(contrib={contrib})"
+        count_str = f"{ev['paid_places']}/{contrib}"
+        extra = f" | {ev['repo_url']}" if ev.get("repo_url") else ""
+    else:
+        grader_tag = "local-grader" if ev["has_local_grader"] else "code/quant"
+        count_str = f"{ev['paid_places']}/{ev['subs']}"
+        extra = ""
     hrs_str = f"{ev['hours_left']:.1f}h" if ev["hours_left"] is not None else "?h"
     title = ev["title"][:48]
     return (
         f"[{prefix}] EV=${ev['ev_usd']:.2f} | P(top)={ev['win_prob'] * 100:.1f}% | "
-        f"{ev['paid_places']}/{ev['subs']} | ${ev['pot_usd']:.0f} | {grader_tag} | "
-        f"{hrs_str} [{ev['urgency']}] | {title} (https://make.fun/bounty/{ev['slug']})"
+        f"{count_str} | ${ev['pot_usd']:.0f} | {grader_tag} | "
+        f"{hrs_str} [{ev['urgency']}] | {title} (https://make.fun/bounty/{ev['slug']}){extra}"
     )
+
+
+def _fetch_missing_desk_items(items: list[dict[str, Any]], desk_map: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Fetch competition detail for any active desk/v1 epoch omitted by the limit=100 listing."""
+    present = {str(it.get("slug") or "") for it in items if isinstance(it, dict)}
+    extras: list[dict[str, Any]] = []
+    for epoch in desk_map:
+        if epoch in present:
+            continue
+        try:
+            req = urllib.request.Request(f"https://make.fun/api/competitions/{epoch}", headers={"User-Agent": "NeonForge/1.0"})
+            det = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+            if isinstance(det, dict) and det.get("slug"):
+                extras.append(det)
+        except Exception:  # noqa: BLE001
+            continue
+    return [*items, *extras]
 
 
 def main() -> int:
@@ -216,13 +293,15 @@ def main() -> int:
     req = urllib.request.Request(MAKEFUN_OPEN_URL, headers={"User-Agent": "NeonForge/1.0"})
     raw = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
     items = raw.get("items") if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+    desk_map = fetch_desk_campaigns()
+    items = _fetch_missing_desk_items(items, desk_map)
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    evals = [evaluate_makefun_bounty(it, now_iso) for it in items if isinstance(it, dict)]
-    ranked = rank_makefun_bounties(items, now_iso)
+    evals = [evaluate_makefun_bounty(it, now_iso, desk_map=desk_map) for it in items if isinstance(it, dict)]
+    ranked = rank_makefun_bounties(items, now_iso, desk_map=desk_map)
     reasons = Counter(r["reject_reason"] for r in evals if not r["eligible"])
-    print(f"OPEN={len(evals)} | ELIGIBLE={len(ranked)} | REJECTED={dict(reasons)}")
+    print(f"OPEN={len(evals)} | DESK={len(desk_map)} | ELIGIBLE={len(ranked)} | REJECTED={dict(reasons)}")
     for idx, ev in enumerate(ranked, start=1):
-        print(f"  {idx}. {format_ev_alert(ev)}")
+        print(f"  {idx}. {format_ev_alert(ev, prefix='MAKE.FUN DESK' if ev['domain_kind'] == 'desk_campaign' else 'MAKE.FUN EV')}")
     return 0
 
 

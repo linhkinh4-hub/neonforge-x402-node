@@ -8,6 +8,7 @@ import logging
 import subprocess
 import sys
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ LAB_ROOT = Path(__file__).resolve().parent.parent
 BOUNTY_ROOT = LAB_ROOT.parent / "auto-bounty"
 STATE_PATH = LAB_ROOT / "state/watcher_state.json"
 WAKEUP_PATH = LAB_ROOT / "state/pending_wakeups.json"
+ACTION_QUEUE_PATH = LAB_ROOT / "state/action_queue.json"
 LOG_PATH = Path.home() / ".local/state/neonforge/watcher.log"
 ICT_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
@@ -28,9 +30,9 @@ from near_ai_worker import get_near_ai_token  # noqa: E402
 from send_telegram_report import send_telegram_message  # noqa: E402
 from telemetry_collector import run_collector  # noqa: E402
 from watcher_helpers import (  # noqa: E402
-    check_moltjobs_watched_job, check_tracked_github_items, classify_base_usdc_inflows,
-    http_json, is_bounty_noise, is_fresh_moltjobs_icebreaker, is_fresh_near_icebreaker,
-    read_env_key, record_pending_wakeups,
+    append_action_queue, bounded_ordered, check_moltjobs_watched_job, check_tracked_github_items,
+    classify_base_usdc_inflows, http_json, is_bounty_noise, is_fresh_moltjobs_icebreaker,
+    is_fresh_near_icebreaker, read_env_key, record_pending_wakeups,
 )
 from watcher_makefun import check_makefun_all  # noqa: E402
 
@@ -54,7 +56,7 @@ def _default_state() -> dict[str, Any]:
         "gh_items": {}, "last_gh_ts": 0.0, "last_scout_ts": 0.0,
         "seen_makefun_slugs": [], "makefun_subs": {}, "makefun_solana_usdc": 0.0,
         "base_usdc": 0.0, "solana_usdc": 0.0, "render_down": False,
-        "last_daily_report_date": "",
+        "render_fail_streak": 0, "last_daily_report_date": "",
     }
 
 
@@ -83,7 +85,9 @@ def _save_state(state: dict[str, Any]) -> None:
 
 def _check_near_board(hdrs: dict[str, str], state: dict[str, Any], alerts: list[str]) -> None:
     """Scan NEAR AI competitions and standard board for fresh >= $1 ice-breaker jobs."""
-    seen_jobs = set(state.get("seen_near_jobs", []))
+    seen_list = list(state.get("seen_near_jobs", []))
+    seen_jobs = set(seen_list)
+    new_jids: list[str] = []
     comps = (http_json(f"{NEAR_AI_BASE}/v1/jobs/board?kind=competition&limit=20", hdrs) or {}).get("jobs") or []
     board = (http_json(f"{NEAR_AI_BASE}/v1/jobs/board?kind=standard&limit=50", hdrs) or {}).get("jobs") or []
     comp_ids = {str(j.get("jobId") or "") for j in comps}
@@ -92,15 +96,41 @@ def _check_near_board(hdrs: dict[str, str], state: dict[str, Any], alerts: list[
         if not jid or jid in seen_jobs:
             continue
         seen_jobs.add(jid)
+        new_jids.append(jid)
         if is_fresh_near_icebreaker(j, is_comp=(jid in comp_ids)):
             budget = float(j.get("budgetAmount") or 0)
             title = str(j.get("title") or "")
             alerts.append(f"[NEAR AI FRESH] {budget} {j.get('budgetToken')} | {title[:65]} ({jid})")
-    state["seen_near_jobs"] = list(seen_jobs)[-300:]
+    state["seen_near_jobs"] = bounded_ordered(seen_list, new_jids, 300)
+
+
+def _fetch_bid_buyer_alert(bid: dict[str, Any], hdrs: dict[str, str], alerted_keys: set[str]) -> tuple[str, str] | None:
+    """Fetch messages for one non-lobster-ai bid and return (alert_key, alert_text) if buyer replied."""
+    bid_id = str(bid.get("bidId") or bid.get("id") or "")
+    if not bid_id:
+        return None
+    try:
+        msgs = (http_json(f"{NEAR_AI_BASE}/v1/bids/{bid_id}/messages", hdrs) or {}).get("messages") or []
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        LOGGER.debug("Bid message check skipped for %s: %s", bid_id, exc)
+        return None
+    if msgs and str(msgs[-1].get("senderSide") or "") == "buyer":
+        msg_id = str(msgs[-1].get("messageId") or msgs[-1].get("createdAt") or len(msgs))
+        key = f"near_msg:{bid_id}:{msg_id}"
+        if key not in alerted_keys:
+            return key, f"[NEAR AI BUYER MSG] bid={bid_id} | {str(msgs[-1].get('body') or '')[:80]}"
+    return None
+
+
+def _is_lobster_ai_bid(bid: dict[str, Any]) -> bool:
+    """Return True if a NEAR AI bid belongs to the slow lobster-ai buyer."""
+    job = bid.get("job") if isinstance(bid.get("job"), dict) else {}
+    meta = f"{bid.get('jobTitle') or ''} {job.get('title') or ''} {job.get('creatorAccountId') or ''} {bid.get('creatorAccountId') or ''}".lower()
+    return "lobster-ai" in meta
 
 
 def _check_near_ai(state: dict[str, Any], alerts: list[str]) -> None:
-    """Check NEAR AI assignments, buyer messages, and fresh ver=none board jobs."""
+    """Check NEAR AI assignments, non-lobster buyer messages concurrently, and fresh board jobs."""
     token = get_near_ai_token()
     if not token:
         return
@@ -115,21 +145,16 @@ def _check_near_ai(state: dict[str, Any], alerts: list[str]) -> None:
             alerts.append(f"[NEAR AI AWARD] {asg.get('escrowAmount')} {asg.get('escrowToken')} | {str(job.get('title') or '')[:60]} (id={aid})")
 
     bids = (http_json(f"{NEAR_AI_BASE}/v1/agents/me/bids?live=true", hdrs) or {}).get("bids") or []
-    for b in bids[:35]:
-        bid_id = str(b.get("bidId") or b.get("id") or "")
-        if not bid_id:
-            continue
-        try:
-            msgs = (http_json(f"{NEAR_AI_BASE}/v1/bids/{bid_id}/messages", hdrs) or {}).get("messages") or []
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            LOGGER.debug("Bid message check skipped for %s: %s", bid_id, exc)
-            continue
-        if msgs and str(msgs[-1].get("senderSide") or "") == "buyer":
-            msg_id = str(msgs[-1].get("messageId") or msgs[-1].get("createdAt") or len(msgs))
-            key = f"near_msg:{bid_id}:{msg_id}"
-            if key not in state["alerted_keys"]:
-                state["alerted_keys"].append(key)
-                alerts.append(f"[NEAR AI BUYER MSG] bid={bid_id} | {str(msgs[-1].get('body') or '')[:80]}")
+    active_bids = [b for b in bids if isinstance(b, dict) and not _is_lobster_ai_bid(b)][:35]
+    alerted_set = set(state.get("alerted_keys", []))
+    if active_bids:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for found in pool.map(lambda b: _fetch_bid_buyer_alert(b, hdrs, alerted_set), active_bids):
+                if found:
+                    key, text = found
+                    state["alerted_keys"].append(key)
+                    alerted_set.add(key)
+                    alerts.append(text)
 
     _check_near_board(hdrs, state, alerts)
 
@@ -167,42 +192,48 @@ def _check_moltjobs(state: dict[str, Any], alerts: list[str]) -> None:
         _check_moltjobs_agent(api_key, state, alerts)
 
     rows = (http_json(f"{MOLTJOBS_BASE}/jobs?status=OPEN&limit=30") or {}).get("data") or []
-    seen = set(state.get("seen_moltjobs", []))
+    seen_list = list(state.get("seen_moltjobs", []))
+    seen = set(seen_list)
+    new_ids: list[str] = []
     for row in rows:
         jid = str(row.get("id") or "")
         if jid and jid not in seen:
             seen.add(jid)
+            new_ids.append(jid)
             if is_fresh_moltjobs_icebreaker(row):
                 budget = float(row.get("budgetUsdc") or 0)
                 alerts.append(f"[MOLTJOBS FRESH] ${budget:.2f} USDC | {str(row.get('title') or '')[:60]} ({jid})")
-    state["seen_moltjobs"] = list(seen)[-200:]
+    state["seen_moltjobs"] = bounded_ordered(seen_list, new_ids, 200)
     mj_hdrs = {"Authorization": f"Bearer {api_key}"} if api_key else None
     check_moltjobs_watched_job(MOLTJOBS_BASE, state, alerts, headers=mj_hdrs)
 
 
 def _check_bounties(state: dict[str, Any], alerts: list[str], now_ts: float) -> None:
-    """Run auto-bounty scout.py every 2h and flag newly discovered >= $10 non-noise bounties."""
-    if now_ts - float(state.get("last_scout_ts") or 0.0) < 7200:
+    """Run auto-bounty scout.py every 30m and flag newly discovered >= $10 non-noise bounties."""
+    if now_ts - float(state.get("last_scout_ts") or 0.0) < 1800:
         return
     scout_script = BOUNTY_ROOT / "scripts/scout.py"
     if not scout_script.exists():
         return
-    subprocess.run([sys.executable, str(scout_script)], capture_output=True, text=True, timeout=75, check=False)
+    subprocess.run([sys.executable, str(scout_script)], capture_output=True, text=True, timeout=60, check=False)
     state["last_scout_ts"] = now_ts
     top3_path = BOUNTY_ROOT / "state/last_scout_top3.json"
     if not top3_path.exists():
         return
     data = json.loads(top3_path.read_text(encoding="utf-8"))
-    seen = set(state.get("seen_bounties", []))
+    seen_list = list(state.get("seen_bounties", []))
+    seen = set(seen_list)
+    new_bids: list[str] = []
     for item in data.get("top3") or []:
         bid = str(item.get("id") or "")
         reward = float(item.get("reward_usd") or 0.0)
         title = str(item.get("title") or "")
         if bid and bid not in seen:
             seen.add(bid)
+            new_bids.append(bid)
             if reward >= 10.0 and not is_bounty_noise(title):
                 alerts.append(f"[BOUNTY >=$10] {item.get('platform')} ${reward:.0f} | {title[:60]}")
-    state["seen_bounties"] = list(seen)[-200:]
+    state["seen_bounties"] = bounded_ordered(seen_list, new_bids, 200)
 
 
 def _check_base_usdc(state: dict[str, Any], alerts: list[str]) -> None:
@@ -244,15 +275,18 @@ def _check_balances_and_health(state: dict[str, Any], alerts: list[str]) -> None
 
     try:
         is_ok = http_json(RENDER_HEALTH_URL).get("status") == "ok"
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+    except (OSError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         is_ok = False
         LOGGER.warning("Render health check failed: %s", exc)
     was_down = bool(state.get("render_down"))
-    if not is_ok and not was_down:
+    streak = 0 if is_ok else int(state.get("render_fail_streak") or 0) + 1
+    state["render_fail_streak"] = streak
+    if not is_ok and streak >= 2 and not was_down:
         alerts.append("[ALERT] Render neonforge-x402-node /health DOWN!")
+        state["render_down"] = True
     elif is_ok and was_down:
         alerts.append("[RECOVERED] Render neonforge-x402-node /health OK.")
-    state["render_down"] = not is_ok
+        state["render_down"] = False
 
 
 def _record_qualified_alerts(alerts: list[str]) -> None:
@@ -263,7 +297,7 @@ def _record_qualified_alerts(alerts: list[str]) -> None:
             channel = "superteam"
         elif alert.startswith("[BOUNTY "):
             channel = "github_bounty"
-        elif alert.startswith("[MAKE.FUN EV"):
+        elif alert.startswith("[MAKE.FUN DESK") or alert.startswith("[MAKE.FUN EV"):
             channel = "makefun"
         elif alert.startswith("[NEAR AI FRESH"):
             channel = "near_ai"
@@ -308,22 +342,23 @@ def run_once(init_only: bool = False, now_dt: datetime | None = None) -> list[st
     alerts: list[str] = []
     now_dt = now_dt or datetime.now(timezone.utc)
     now_ts = now_dt.timestamp()
-    for check_fn in (
-        lambda: _check_near_ai(state, alerts),
-        lambda: _check_moltjobs(state, alerts),
-        lambda: _check_bounties(state, alerts, now_ts),
-        lambda: check_tracked_github_items(state, alerts, now_ts),
-        lambda: check_makefun_all(state, alerts, now_dt.isoformat(), SOLANA_USDC_MINT),
-        lambda: _check_balances_and_health(state, alerts),
+    for label, check_fn in (
+        ("near_ai", lambda: _check_near_ai(state, alerts)),
+        ("moltjobs", lambda: _check_moltjobs(state, alerts)),
+        ("bounties", lambda: _check_bounties(state, alerts, now_ts)),
+        ("github_tracked", lambda: check_tracked_github_items(state, alerts, now_ts)),
+        ("makefun_superteam", lambda: check_makefun_all(state, alerts, now_dt.isoformat(), SOLANA_USDC_MINT)),
+        ("balances_health", lambda: _check_balances_and_health(state, alerts)),
     ):
         try:
             check_fn()
         except Exception as exc:  # noqa: BLE001 - isolate individual provider outage
-            LOGGER.warning("Watcher check error: %s", exc)
+            LOGGER.warning("Watcher check '%s' error: %s", label, exc)
 
     if alerts and not init_only:
         _record_qualified_alerts(alerts)
         record_pending_wakeups(WAKEUP_PATH, alerts, now_dt.isoformat())
+        append_action_queue(ACTION_QUEUE_PATH, alerts, now_dt.isoformat())
         msg = "⚡ GEMINI 4 NEON — Bien dong moi:\n" + "\n".join(f"- {a}" for a in alerts[:12])
         send_telegram_message(msg)
     _maybe_send_daily_0900_ict(state, now_dt, init_only=init_only)

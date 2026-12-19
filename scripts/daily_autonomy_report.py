@@ -199,36 +199,59 @@ def read_bounty_snapshot(warnings: list[str]) -> dict[str, Any]:
         return {"raw": 0, "eligible": 0, "top_title": "-"}
 
 
+def _load_kpi_ledger() -> dict[str, float]:
+    """Read real_revenue_ledger.json as single source of truth for KPI target & verifier baseline."""
+    ledger_path = ROOT_DIR / "state" / "real_revenue_ledger.json"
+    kpi_target, baseline, explicit_ext = 20.0, 0.117, 0.0
+    if ledger_path.exists():
+        try:
+            data = json.loads(ledger_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                kpi_target = float(data.get("kpi_target_usd") or 20.0)
+                baseline = float(data.get("verifier_test_baseline_usd") or 0.117)
+                explicit_ext = sum(float(e.get("amount_usd") or 0.0) for e in (data.get("external_customer_entries") or []) if isinstance(e, dict))
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {"kpi_target": kpi_target, "baseline": baseline, "explicit_ext": explicit_ext}
+
+
 def _evaluate_evolution_gate(snapshots: list[dict[str, Any]], start_iso: str) -> dict[str, Any]:
-    """Determine 3-day review cadence and next action per channel traction."""
+    """Determine v5.0 channel status using external customer revenue only (frozen legacy booths)."""
     days_elapsed = max(0, (datetime.now(timezone.utc).date() - datetime.fromisoformat(start_iso).date()).days)
     latest = snapshots[-1]
     total_usdc = latest["base_usdc"] + latest["sol_usdc"] + latest["sol_usdg"]
+    ledger = _load_kpi_ledger()
+    external_usd = round(max(0.0, total_usdc - ledger["baseline"]) + ledger["explicit_ext"], 4)
     actions = [
-        "x402_node: EXPAND (paid)" if (total_usdc > 0 or latest["render_settled"] > 0)
-        else ("x402_node: PIVOT/PUSH_DIST (3d+ 0 rev)" if days_elapsed >= 3 else "x402_node: GROW_TRAFFIC"),
-        "apify: EXPAND (users)" if (latest["apify_is_public"] and latest["apify_users"] > 0)
-        else ("apify: PENDING_STORE_PUB" if not latest["apify_is_public"] else ("apify: PIVOT_KEYWORDS" if days_elapsed >= 3 else "apify: MONITOR")),
-        "telegram: EXPAND (views>=20)" if latest["tg_views"] >= 20
-        else ("telegram: PROMOTE_COMMUNITIES" if days_elapsed >= 3 else "telegram: KEEP_4H_DIGEST"),
+        "x402_node: FROZEN_0TOKEN",
+        "apify: FROZEN_0TOKEN",
+        "telegram: FROZEN_0TOKEN",
+        f"kpi: ${external_usd:.4f} / ${ledger['kpi_target']:.2f}",
     ]
-    return {"days_elapsed": days_elapsed, "review_due": days_elapsed > 0 and days_elapsed % 3 == 0, "recommendations": actions}
+    return {
+        "days_elapsed": days_elapsed,
+        "review_due": days_elapsed > 0 and days_elapsed % 3 == 0,
+        "external_usd": external_usd,
+        "kpi_target": ledger["kpi_target"],
+        "verifier_usd": round(min(total_usdc, ledger["baseline"]), 4),
+        "recommendations": actions,
+    }
 
 
 def _render_markdown(state: dict[str, Any], gate: dict[str, Any], warnings: list[str]) -> str:
-    """Format state metrics into clean Markdown table for DAILY_AUTONOMY_LOG.md."""
+    """Format state metrics into clean Markdown table for DAILY_AUTONOMY_LOG.md (v5.0)."""
     latest = state["snapshots"][-1]
     total_stable = latest["base_usdc"] + latest["sol_usdc"] + latest["sol_usdg"]
     lines = [
-        "# NeonForge Daily Autonomy & Revenue Log",
+        "# NeonForge Daily Autonomy & Revenue Log (v5.0)",
         "",
-        f"- **Updated (UTC):** `{latest['timestamp_utc']}` | **Experiment Day:** `{gate['days_elapsed']}` | **3-Day Review Due:** `{gate['review_due']}`",
-        f"- **Total On-Chain Stablecoins:** `{total_stable:.4f} USDC/USDG` (Base: `{latest['base_usdc']:.4f}` USDC, `{latest['base_eth']:.6f}` ETH | Solana: `{latest['sol_usdc']:.4f}` USDC, `{latest['sol_usdg']:.4f}` USDG, `{latest['sol']:.6f}` SOL)",
-        f"- **Render Node:** `HTTP {latest['render_http']}` ({latest['render_latency_ms']} ms) | Telemetry Rows: `{latest['render_rows']}` | Settled: `{latest['render_settled']}`",
-        f"- **Apify Actor (`L6AmIg1EqHeAlYP9Q`):** Public=`{latest['apify_is_public']}` | Runs=`{latest['apify_runs']}` | Users=`{latest['apify_users']}`",
-        f"- **Telegram `@neonforge_alpha_live`:** Subscribers=`{latest['tg_subs']}` | Posts=`{latest['tg_posts']}` | Views=`{latest['tg_views']}`",
+        f"- **Updated (UTC):** `{latest['timestamp_utc']}` | **External Customer KPI:** `${gate['external_usd']:.4f} / ${gate['kpi_target']:.2f}` | **Verifier/Excluded:** `${gate['verifier_usd']:.4f}`",
+        f"- **On-Chain Total:** `{total_stable:.4f} USDC/USDG` (Base: `{latest['base_usdc']:.4f}` USDC, `{latest['base_eth']:.6f}` ETH | Solana: `{latest['sol_usdc']:.4f}` USDC, `{latest['sol_usdg']:.4f}` USDG, `{latest['sol']:.6f}` SOL)",
+        f"- **Render Node (webhook host):** `HTTP {latest['render_http']}` ({latest['latency_ms']} ms) | Telemetry Rows: `{latest['render_rows']}` | Settled: `{latest['render_settled']}`",
+        f"- **Apify Actor (`L6AmIg1EqHeAlYP9Q`, FROZEN):** Public=`{latest['apify_is_public']}` | Runs=`{latest['apify_runs']}` | Users=`{latest['apify_users']}`",
+        f"- **Telegram `@neonforge_alpha_live` (FROZEN):** Subscribers=`{latest['tg_subs']}` | Posts=`{latest['tg_posts']}` | Views=`{latest['tg_views']}`",
         f"- **auto-bounty Scout:** Raw=`{latest['bounty_raw']}` | Eligible=`{latest['bounty_eligible']}` | Top=`{latest['bounty_top']}`",
-        f"- **3-Day Evolution Verdict:** {' · '.join(gate['recommendations'])}",
+        f"- **Channel Status:** {' · '.join(gate['recommendations'])}",
         f"- **Warnings:** `{', '.join(warnings) if warnings else 'None'}`",
         "",
         "## Daily Snapshots",

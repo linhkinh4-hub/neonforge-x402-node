@@ -119,7 +119,7 @@ class TestMakefunEv(unittest.TestCase):
     def test_superteam_bounties_alerts_once_and_skips_deposit_traps(self) -> None:
         rows = [
             {
-                "slug": "corium-x-thread", "title": "Write X Thread About Corium",
+                "slug": "solana-indexer-sdk", "title": "Build Solana Indexer SDK",
                 "rewardAmount": 350, "token": "USDC", "deadline": "2026-12-14T22:59:59Z",
             },
             {
@@ -137,7 +137,7 @@ class TestMakefunEv(unittest.TestCase):
         watcher_makefun.check_superteam_bounties(state, alerts, self.NOW_ISO, http_fn=lambda _u: rows)
         self.assertEqual(len(alerts), 1)
         self.assertIn("[SUPERTEAM USDC/BOUNTY] 350 USDC", alerts[0])
-        self.assertIn("corium-x-thread", alerts[0])
+        self.assertIn("solana-indexer-sdk", alerts[0])
 
         alerts.clear()
         watcher_makefun.check_superteam_bounties(state, alerts, self.NOW_ISO, http_fn=lambda _u: rows)

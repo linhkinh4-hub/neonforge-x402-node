@@ -15,7 +15,10 @@
 
 ## 2. Quy Trình Sản Xuất & Giao Hàng Chuẩn (0-Token Trước)
 1. **Nhận brief từ khách:** Bạn copy đề bài/file đầu vào vào `_sandbox/auto-revenue-lab/services/orders/<order_id>/` (tuyệt đối không dùng thư mục dự án khác).
-2. **Làm mẫu thử miễn phí trong 10–15 phút:** Tạo đoạn 30s / 1 trang mẫu để khách duyệt giọng, font chữ hoặc layout trước khi thu cọc/thanh toán.
+2. **Làm mẫu thử miễn phí trong 10–15 phút bằng 1 lệnh (`services/order_cli.py`):**
+   - **Voiceover (`-16 LUFS` QA tự động):** `python3 services/order_cli.py voice --order <id> --text-file <script.txt> --voice "Hải Đăng"`
+   - **Video (tùy chọn cắt khoảng lặng + phụ đề + `-16 LUFS` QA):** `python3 services/order_cli.py video --order <id> --input <clip.mp4> --srt <sub.srt> --cut-silence`
+   - **PDF giữ bố cục (`vi-translate`):** `python3 services/order_cli.py pdf --order <id> --input <file.pdf> --pages 1 --target vi --bilingual side-by-side`
 3. **Kiểm định chất lượng trước khi giao:**
    - Audio/Video: đo âm lượng `-16 LUFS`, không rè (`peak <= -1 dBTP`), khớp timeline phụ đề.
    - PDF dịch: kiểm tra tràn chữ, bảng biểu, thuật ngữ chuyên ngành, không sót ký tự lỗi.
