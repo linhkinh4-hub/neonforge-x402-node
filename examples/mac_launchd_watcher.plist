@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.example.zero-token-agent-watcher</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-m</string>
+    <string>src.zero_token_gate</string>
+    <string>--state</string>
+    <string>/tmp/zero_token_watcher_state.json</string>
+    <string>--demo</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/path/to/zero-token-agent-ops</string>
+  <!-- Run every 15 minutes at 0 LLM tokens; wake LLM only when needs_action=true -->
+  <key>StartInterval</key>
+  <integer>900</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/tmp/zero_token_watcher.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/zero_token_watcher.err.log</string>
+</dict>
+</plist>

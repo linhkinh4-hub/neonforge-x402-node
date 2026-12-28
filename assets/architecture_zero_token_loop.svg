@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A101F"/>
+      <stop offset="100%" stop-color="#111C33"/>
+    </linearGradient>
+    <linearGradient id="accentGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34D399"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+
+  <!-- Header -->
+  <text x="52" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="700" fill="#F8FAFC">Zero-Token-First Multi-Agent Architecture (8GB RAM Host)</text>
+  <text x="52" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#94A3B8">95% of 24/7 loop runs in deterministic Python at 0 LLM tokens; frontier reasoning fires strictly on state deltas</text>
+
+  <!-- Pill badges -->
+  <rect x="920" y="34" width="228" height="34" rx="17" fill="#064E3B" stroke="#10B981" stroke-width="1.2"/>
+  <text x="1034" y="56" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#6EE7B7">&gt;85% QUOTA SAVED · 0 LEAKS</text>
+
+  <!-- Layer 0 -->
+  <rect x="52" y="118" width="250" height="440" rx="14" fill="#131F38" stroke="#10B981" stroke-width="1.8"/>
+  <rect x="52" y="118" width="250" height="44" rx="14" fill="#064E3B"/>
+  <rect x="52" y="148" width="250" height="14" fill="#064E3B"/>
+  <text x="177" y="146" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#6EE7B7">LAYER 0 · 0 TOKENS</text>
+  <text x="72" y="192" font-family="-apple-system, sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">Deterministic Watchers</text>
+  <text x="72" y="214" font-family="-apple-system, sans-serif" font-size="13" fill="#94A3B8">macOS launchd / Linux cron</text>
+
+  <rect x="70" y="236" width="214" height="62" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="84" y="260" font-family="ui-monospace, monospace" font-size="12.5" font-weight="600" fill="#34D399">15m Feed &amp; Wallet Poll</text>
+  <text x="84" y="281" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">HTTP 429 Retry-After guard</text>
+
+  <rect x="70" y="314" width="214" height="62" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="84" y="338" font-family="ui-monospace, monospace" font-size="12.5" font-weight="600" fill="#34D399">Fleet &amp; Daemon Health</text>
+  <text x="84" y="359" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">44 agents audited in ~15s</text>
+
+  <rect x="70" y="392" width="214" height="62" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="84" y="416" font-family="ui-monospace, monospace" font-size="12.5" font-weight="600" fill="#34D399">Fast-Exit Delta Check</text>
+  <text x="84" y="437" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">needs_action=false -&gt; sleep</text>
+
+  <rect x="70" y="476" width="214" height="62" rx="8" fill="#052E16" stroke="#15803D"/>
+  <text x="177" y="502" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#86EFAC">COST: $0.00 / DAY</text>
+  <text x="177" y="523" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" fill="#BBF7D0">95%+ of ticks exit here</text>
+
+  <!-- Arrow 0 -> 1 -->
+  <line x1="302" y1="338" x2="342" y2="338" stroke="#34D399" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Layer 1 -->
+  <rect x="348" y="118" width="250" height="440" rx="14" fill="#131F38" stroke="#F59E0B" stroke-width="1.8"/>
+  <rect x="348" y="118" width="250" height="44" rx="14" fill="#451A03"/>
+  <rect x="348" y="148" width="250" height="14" fill="#451A03"/>
+  <text x="473" y="146" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#FCD34D">LAYER 1 · HARD GATES</text>
+  <text x="368" y="192" font-family="-apple-system, sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">Quota, EV &amp; Lock Gates</text>
+  <text x="368" y="214" font-family="-apple-system, sans-serif" font-size="13" fill="#94A3B8">Blocks traps before 1 token fires</text>
+
+  <rect x="366" y="236" width="214" height="82" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="380" y="260" font-family="ui-monospace, monospace" font-size="12.5" font-weight="600" fill="#FBBF24">Quota Governor</text>
+  <text x="380" y="281" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">NORMAL (&gt;=35% 5h, &gt;=25% wk)</text>
+  <text x="380" y="301" font-family="-apple-system, sans-serif" font-size="12" fill="#94A3B8">ECO / HARD_BRAKE auto-throttle</text>
+
+  <rect x="366" y="334" width="214" height="82" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="380" y="358" font-family="ui-monospace, monospace" font-size="12.5" font-weight="600" fill="#FBBF24">MPPM &amp; Compute-ROI</text>
+  <text x="380" y="379" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">Rejects Day-2+ late entries</text>
+  <text x="380" y="399" font-family="-apple-system, sans-serif" font-size="12" fill="#94A3B8">Rejects &lt;1.0x prize/compute traps</text>
+
+  <rect x="366" y="432" width="214" height="106" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="380" y="456" font-family="ui-monospace, monospace" font-size="12.5" font-weight="600" fill="#FBBF24">8GB RAM &amp; Spend Lock</text>
+  <text x="380" y="478" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">flock max_concurrency = 1</text>
+  <text x="380" y="498" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">$0 unapproved fee invariant</text>
+  <text x="380" y="518" font-family="-apple-system, sans-serif" font-size="12" fill="#94A3B8">&lt;=80-line handoff (0% rot)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="598" y1="338" x2="638" y2="338" stroke="#64748B" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 2 -->
+  <rect x="644" y="118" width="250" height="440" rx="14" fill="#131F38" stroke="#38BDF8" stroke-width="1.8"/>
+  <rect x="644" y="118" width="250" height="44" rx="14" fill="#0C4A6E"/>
+  <rect x="644" y="148" width="250" height="14" fill="#0C4A6E"/>
+  <text x="769" y="146" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#7DD3FC">LAYER 2 · TIERED LLM</text>
+  <text x="664" y="192" font-family="-apple-system, sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">Planner / Executor Split</text>
+  <text x="664" y="214" font-family="-apple-system, sans-serif" font-size="13" fill="#94A3B8">Fresh session per build</text>
+
+  <rect x="662" y="236" width="214" height="122" rx="8" fill="#0F172A" stroke="#0284C7"/>
+  <text x="676" y="260" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#38BDF8">Planner (Flagship · 2-3t)</text>
+  <text x="676" y="282" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">• Reverse-engineer #1 metrics</text>
+  <text x="676" y="302" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">• Lock math &amp; risk bounds</text>
+  <text x="676" y="322" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">• Final security/diff audit</text>
+  <text x="676" y="344" font-family="ui-monospace, monospace" font-size="11.5" fill="#7DD3FC">~$3 / $15 per 1M tokens</text>
+
+  <rect x="662" y="376" width="214" height="162" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="676" y="400" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#A5B4FC">Executor (Fast · Loop)</text>
+  <text x="676" y="422" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">• Write deterministic bots</text>
+  <text x="676" y="442" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">• Run unit tests &amp; dry-runs</text>
+  <text x="676" y="462" font-family="-apple-system, sans-serif" font-size="12" fill="#CBD5E1">• Package clean submissions</text>
+  <text x="676" y="484" font-family="-apple-system, sans-serif" font-size="12" fill="#94A3B8">Auto-halted if 2x same error</text>
+  <text x="676" y="514" font-family="ui-monospace, monospace" font-size="11.5" fill="#C7D2FE">~$1.50 / $7.50 (50% cheaper)</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="894" y1="338" x2="934" y2="338" stroke="#64748B" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 3 -->
+  <rect x="940" y="118" width="208" height="440" rx="14" fill="#131F38" stroke="#A855F7" stroke-width="1.8"/>
+  <rect x="940" y="118" width="208" height="44" rx="14" fill="#3B0764"/>
+  <rect x="940" y="148" width="208" height="14" fill="#3B0764"/>
+  <text x="1044" y="146" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#E9D5FF">LAYER 3 · EXECUTION</text>
+  <text x="958" y="192" font-family="-apple-system, sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">Live Fleets &amp; QA</text>
+  <text x="958" y="214" font-family="-apple-system, sans-serif" font-size="13" fill="#94A3B8">Zero LLM in live loops</text>
+
+  <rect x="956" y="236" width="176" height="84" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="968" y="260" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#D8B4FE">Secret Leak Gate</text>
+  <text x="968" y="281" font-family="-apple-system, sans-serif" font-size="11.5" fill="#CBD5E1">Blocks Solana keypairs,</text>
+  <text x="968" y="299" font-family="-apple-system, sans-serif" font-size="11.5" fill="#CBD5E1">hex keys &amp; API tokens</text>
+
+  <rect x="956" y="336" width="176" height="92" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="968" y="360" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#D8B4FE">44-Agent Quant Fleet</text>
+  <text x="968" y="381" font-family="-apple-system, sans-serif" font-size="11.5" fill="#CBD5E1">Stocks (16) · Options (12)</text>
+  <text x="968" y="399" font-family="-apple-system, sans-serif" font-size="11.5" fill="#CBD5E1">Forex (16) · 0% DD lock</text>
+  <text x="968" y="417" font-family="-apple-system, sans-serif" font-size="11.5" fill="#34D399">EOD flatten automated</text>
+
+  <rect x="956" y="444" width="176" height="94" rx="8" fill="#0F172A" stroke="#1E293B"/>
+  <text x="968" y="468" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#D8B4FE">Human Approval Gate</text>
+  <text x="968" y="489" font-family="-apple-system, sans-serif" font-size="11.5" fill="#CBD5E1">Required for paid fees,</text>
+  <text x="968" y="507" font-family="-apple-system, sans-serif" font-size="11.5" fill="#CBD5E1">on-chain claims &amp; deploys</text>
+  <text x="968" y="525" font-family="-apple-system, sans-serif" font-size="11.5" fill="#94A3B8">chmod 600 vault isolation</text>
+
+  <!-- Feedback arc -->
+  <path d="M 1044 558 L 1044 606 L 177 606 L 177 564" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="6,5" marker-end="url(#arrow)"/>
+  <rect x="448" y="591" width="324" height="28" rx="14" fill="#0F172A" stroke="#334155"/>
+  <text x="610" y="609" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#94A3B8">Telemetry &amp; P&amp;L loop back at 0 tokens</text>
+
+  <!-- Footer -->
+  <text x="52" y="654" font-family="ui-monospace, monospace" font-size="12" fill="#64748B">zero-token-agent-ops · Real production stack (Dec 2026) · Built for Superteam Ukraine AI in Action (@SuperteamUKR)</text>
+</svg>

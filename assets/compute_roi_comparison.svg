@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <rect width="1200" height="675" fill="#0A101F"/>
+  <text x="52" y="54" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="26" font-weight="700" fill="#F8FAFC">The Unit-Economics Trap: API Compute Cost of Top Winners (make.fun, Dec 2026)</text>
+  <text x="52" y="81" font-family="-apple-system, sans-serif" font-size="14.5" fill="#94A3B8">Verified leaderboard API telemetry (cost.priced_micro_usd, log scale). Deterministic quant bots beat visual game races by 30x–2,700x on compute ROI.</text>
+  <line x1="275.0" y1="115" x2="275.0" y2="598" stroke="#1E293B" stroke-width="1"/>
+  <text x="275.0" y="618" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#64748B">$0.10</text>
+  <line x1="427.5" y1="115" x2="427.5" y2="598" stroke="#1E293B" stroke-width="1"/>
+  <text x="427.5" y="618" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#64748B">$1</text>
+  <line x1="580.0" y1="115" x2="580.0" y2="598" stroke="#1E293B" stroke-width="1"/>
+  <text x="580.0" y="618" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#64748B">$10</text>
+  <line x1="671.8" y1="115" x2="671.8" y2="598" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="5,4"/>
+  <text x="671.8" y="110" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#FBBF24">$40 (#1 Prize)</text>
+  <line x1="732.5" y1="115" x2="732.5" y2="598" stroke="#1E293B" stroke-width="1"/>
+  <text x="732.5" y="618" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#64748B">$100</text>
+  <line x1="885.0" y1="115" x2="885.0" y2="598" stroke="#1E293B" stroke-width="1"/>
+  <text x="885.0" y="618" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#64748B">$1,000</text>
+  <text x="262" y="152" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Open World Game #1</text>
+  <rect x="275.0" y="136" width="566.5" height="24" rx="5" fill="#F43F5E"/>
+  <rect x="846.5" y="138" width="67.4" height="20" rx="4" fill="#0A101F"/>
+  <text x="851.5" y="153" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#FDA4AF">$518.15</text>
+  <text x="920" y="152" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">$35–$40 prize · 1,963 calls</text>
+  <text x="262" y="190" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Open World Game #3</text>
+  <rect x="275.0" y="174" width="561.5" height="24" rx="5" fill="#F43F5E"/>
+  <rect x="841.5" y="176" width="67.4" height="20" rx="4" fill="#0A101F"/>
+  <text x="846.5" y="191" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#FDA4AF">$480.95</text>
+  <text x="920" y="190" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">~$15 prize · 2,366 calls</text>
+  <text x="262" y="228" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Kart Racer Game #2</text>
+  <rect x="275.0" y="212" width="549.7" height="24" rx="5" fill="#F43F5E"/>
+  <rect x="829.7" y="214" width="67.4" height="20" rx="4" fill="#0A101F"/>
+  <text x="834.7" y="229" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#FDA4AF">$402.33</text>
+  <text x="920" y="228" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">~$20 prize · 1,671 calls</text>
+  <text x="262" y="266" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Kart Racer Game #1</text>
+  <rect x="275.0" y="250" width="547.4" height="24" rx="5" fill="#F43F5E"/>
+  <rect x="827.4" y="252" width="67.4" height="20" rx="4" fill="#0A101F"/>
+  <text x="832.4" y="267" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#FDA4AF">$388.66</text>
+  <text x="920" y="266" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">~$40 prize · 1,777 calls</text>
+  <text x="262" y="304" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Open World Game #2</text>
+  <rect x="275.0" y="288" width="546.4" height="24" rx="5" fill="#F43F5E"/>
+  <rect x="826.4" y="290" width="67.4" height="20" rx="4" fill="#0A101F"/>
+  <text x="831.4" y="305" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#FDA4AF">$383.06</text>
+  <text x="920" y="304" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">~$25 prize · 1,351 calls</text>
+  <line x1="52" y1="318" x2="1148" y2="318" stroke="#334155" stroke-width="1" stroke-dasharray="4,4"/>
+  <text x="52" y="335" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" fill="#34D399">DETERMINISTIC QUANT BOT RACES ($100 POOL · $40 FIRST PRIZE · POSITIVE COMPUTE LEVERAGE)</text>
+  <text x="262" y="370" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Perps Trading #1</text>
+  <rect x="275.0" y="354" width="346.8" height="24" rx="5" fill="#10B981"/>
+  <rect x="626.8" y="356" width="59.2" height="20" rx="4" fill="#0A101F"/>
+  <text x="631.8" y="371" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#6EE7B7">$18.80</text>
+  <text x="920" y="370" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">$40 #1 · +30.69%, 0.00% DD</text>
+  <text x="262" y="408" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Stocks Trading #1</text>
+  <rect x="275.0" y="392" width="310.9" height="24" rx="5" fill="#10B981"/>
+  <rect x="590.9" y="394" width="59.2" height="20" rx="4" fill="#0A101F"/>
+  <text x="595.9" y="409" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#6EE7B7">$10.93</text>
+  <text x="920" y="408" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">$40 #1 · +27.44%, 1.15% DD</text>
+  <text x="262" y="446" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Forex Trading #1</text>
+  <rect x="275.0" y="430" width="263.5" height="24" rx="5" fill="#10B981"/>
+  <rect x="543.5" y="432" width="51.0" height="20" rx="4" fill="#0A101F"/>
+  <text x="548.5" y="447" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#6EE7B7">$5.34</text>
+  <text x="920" y="446" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">$40 #1 · +8.54%, 0.00% DD</text>
+  <text x="262" y="484" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Stocks Trading #4</text>
+  <rect x="275.0" y="468" width="189.9" height="24" rx="5" fill="#10B981"/>
+  <rect x="469.9" y="470" width="51.0" height="20" rx="4" fill="#0A101F"/>
+  <text x="474.9" y="485" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#6EE7B7">$1.76</text>
+  <text x="920" y="484" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">+12.04%, 0.00% DD · 1.6m build</text>
+  <text x="262" y="522" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Forex Trading #2</text>
+  <rect x="275.0" y="506" width="70.5" height="24" rx="5" fill="#10B981"/>
+  <rect x="350.5" y="508" width="51.0" height="20" rx="4" fill="#0A101F"/>
+  <text x="355.5" y="523" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#6EE7B7">$0.29</text>
+  <text x="920" y="522" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">$15 #2 · +2.62%, 0.00% DD</text>
+  <text x="262" y="560" text-anchor="end" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Crypto Race #2</text>
+  <rect x="275.0" y="544" width="22.3" height="24" rx="5" fill="#10B981"/>
+  <rect x="302.3" y="546" width="51.0" height="20" rx="4" fill="#0A101F"/>
+  <text x="307.3" y="561" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#6EE7B7">$0.14</text>
+  <text x="920" y="560" font-family="-apple-system, sans-serif" font-size="12.5" fill="#94A3B8">$15 #2 · +10.60%, 0.80% DD</text>
+  <text x="52" y="122" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" fill="#FB7185">VISUAL GAME RACES (NEGATIVE COMPUTE ROI — BURN $383–$518 FOR ~$35–$40 PRIZES)</text>
+  <text x="52" y="654" font-family="ui-monospace, monospace" font-size="12" fill="#64748B">Source: Public make.fun leaderboard API snapshots captured 2026-12-29 ICT · Log10 USD scale · @SuperteamUKR</text>
+</svg>
