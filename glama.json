@@ -1,4 +1,8 @@
 {
   "$schema": "https://glama.ai/mcp/schemas/server.json",
-  "maintainers": ["linhkinh4-hub"]
+  "maintainers": [
+    "linhkinh4-hub"
+  ],
+  "remoteUrl": "https://neonforge-edge-mcp.docdao-worker-api.workers.dev/mcp",
+  "manifestUrl": "https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/mcp.json"
 }
