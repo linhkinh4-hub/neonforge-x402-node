@@ -1,50 +1,71 @@
-# NeonForge Edge MCP, x402 v2 & Zero-LLM Utility Suite
+# NeonForge Edge MCP, GEO/AEO Tools & x402 Gateway
 
-Sub-millisecond **0-LLM** developer & AI-agent infrastructure running live on **Cloudflare Workers Free (TypeScript)**, **Cloudflare Pages**, and **Apify Cloud**.
+[![linhkinh4-hub/neonforge-x402-node MCP server](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node/badges/score.svg)](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node)
+[![NeonForge x402 Node MCP connector](https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node/badges/score.svg)](https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node)
 
-## Live Production Endpoints
+Deterministic, **zero-LLM** developer utilities running at `<1.2 ms p99` CPU on **Cloudflare Workers Free** (`x402 v2` + Streamable HTTP `MCP` + `Google A2A v1.0`), paired with **free browser tools (`100/100 Grade A+` self-score)**, **ready-to-import n8n workflows**, and **Pay-Per-Event Apify Store Actors**.
 
-| Service | Live URL | Runtime & SLA |
+## Live Products & Free Tools
+- **Free 1-Click GEO/AEO & `llms.txt` Grader (`100/100 A+`):** https://geo-llms-grader.pages.dev/
+- **Free VN TT78 E-Invoice XML Checker (`100/100 A+`, client-side):** https://vn-einvoice-xml.pages.dev/
+- **Cloudflare Edge MCP Storefront (`$19 USDC` Dev Kit + Apify links):** https://neonforge-edge-mcp.docdao-worker-api.workers.dev/buy-kit
+- **Streamable HTTP MCP Endpoint:** `https://neonforge-edge-mcp.docdao-worker-api.workers.dev/mcp`
+- **Discovery Manifests:** [`/.well-known/mcp.json`](https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/mcp.json) · [`/.well-known/agent-card.json`](https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/agent-card.json) · [`/.well-known/x402`](https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/x402)
+- **Glama MCP Server & Connector:** [Server](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node) · [Connector](https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node)
+- **Legacy Render Alpha Terminal:** https://neonforge-x402-node.onrender.com · [x402scan (26/26)](https://www.x402scan.com/server/3ae136cf-fa74-4333-a12d-290a40ceb535)
+
+## Hosted Apify Store Actors (Card / PayPal · `$0.00005` start fee)
+| Actor | Price | Use Case |
 |---|---|---|
-| **Edge MCP Server (Streamable HTTP)** | `https://neonforge-edge-mcp.docdao-worker-api.workers.dev/mcp` | Cloudflare Workers TS · `40.56 KiB` · `2 ms` startup |
-| **MCP Discovery Manifest** | `https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/mcp.json` | 4 deterministic tools |
-| **Google A2A Agent Card** | `https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/agent-card.json` | A2A v1.0 |
-| **x402 v2 Bazaar Catalog** | `https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/x402` | Base USDC (`eip155:8453`) + Solana USDC (`$0`-fee Dexter) |
-| **Free GEO / AEO & `llms.txt` Grader** | https://geo-llms-grader.pages.dev | 100% Client-Side Browser (zero upload) |
-| **Free VN E-Invoice XML Checker (TT78)** | https://vn-einvoice-xml.pages.dev | 100% Client-Side Browser (zero upload) |
+| [GEO / AEO, AI-Crawler & `llms.txt` Bulk Auditor](https://apify.com/rational_folder/geo-aeo-ai-crawler-auditor) | `$0.004/URL` | Audit 100–2,000 URLs, 7 AI bots, JSON-LD & `/llms.txt` |
+| [Multi-ATS Live Jobs Scraper](https://apify.com/rational_folder/multi-ats-live-jobs-scraper) | `$0.001/job` | Greenhouse, Ashby, Lever & SmartRecruiters jobs |
+| [Bulk Email & DNS Verifier](https://apify.com/rational_folder/email-dns-mx-dmarc-verifier) | `$0.002/email` | MX, SPF, DMARC, role & disposable checks |
+| [PDF to Clean RAG Markdown Extractor](https://apify.com/rational_folder/pdf-to-rag-markdown-extractor) | `$0.005/PDF` | Clean Markdown + chunk arrays for vector stores |
+| [Solana, Whale & Polymarket Intel](https://apify.com/rational_folder/neonforge-solana-polymarket-intel) | Pay-Per-Event | SPL risk, whales & Polymarket CLOB spread/depth |
 
-## Live Apify Cloud Actors (`rational_folder`)
+## Ready-to-Import n8n Workflow Templates
+- [`examples/n8n-geo-aeo-audit.json`](./examples/n8n-geo-aeo-audit.json) — Bulk GEO/AEO audit & alert when score `< 80`
+- [`examples/n8n-multi-ats-jobs-monitor.json`](./examples/n8n-multi-ats-jobs-monitor.json) — Daily Greenhouse/Ashby/Lever job monitor
+- [`examples/n8n-pdf-to-rag-pipeline.json`](./examples/n8n-pdf-to-rag-pipeline.json) — PDF URL to clean RAG Markdown chunk splitter
 
-1. **GEO / AEO, AI-Crawler & `llms.txt` Bulk Auditor** — https://apify.com/rational_folder/geo-aeo-ai-crawler-auditor
-2. **Multi-ATS Live Jobs Scraper (Greenhouse, Ashby, Lever, SmartRecruiters)** — https://apify.com/rational_folder/multi-ats-live-jobs-scraper
-3. **Bulk Email & DNS Verifier (MX, SPF, DMARC, Disposable, Typos)** — https://apify.com/rational_folder/email-dns-mx-dmarc-verifier
-4. **PDF to Clean RAG Markdown & JSON Extractor** — https://apify.com/rational_folder/pdf-to-rag-markdown-extractor
+## Cloudflare Edge API & MCP Routes (`22/22` tests PASS)
+| Route | Auth | Purpose |
+|---|---|---|
+| `GET /v1/health` | Free | Health & CPU budget (`10 ms` Free tier) |
+| `POST /v1/preview/geo` | Free (10/min/IP) | SSRF-safe live URL GEO/AEO preview |
+| `POST /v1/audit/geo` | x402 / Prepaid / RapidAPI | Full deterministic GEO/AEO, JSON-LD & 7-bot audit |
+| `POST /v1/verify/email-dns` | x402 / Prepaid / RapidAPI | Email MX/SPF/DMARC & disposable check |
+| `POST /v1/repair/json` | x402 / Prepaid / RapidAPI | Deterministic dirty JSON repair |
+| `POST /v1/vn/einvoice-xml` | x402 / Prepaid / RapidAPI | Vietnamese TT78 e-invoice XML & mod-11 MST validator |
+| `POST /v1/kit/buy-x402` | `$19 USDC` (Base / Solana) | Instant Dev Kit ZIP + 5,000 prepaid MCP calls |
 
-## 4 Edge MCP Tools (x402 v2 USDC or Stateless HMAC Prepaid Key)
-
-| Tool | Route | Price | Purpose |
-|---|---|---:|---|
-| `audit_geo_aeo` | `POST /v1/audit/geo` | `$0.005` | Metadata, JSON-LD, 7-bot AI crawler `robots.txt` matrix & `/llms.txt` scorer |
-| `verify_email_dns` | `POST /v1/verify/email-dns` | `$0.005` | RFC syntax, disposable/role check + Cloudflare DoH MX/SPF/DMARC |
-| `repair_dirty_json` | `POST /v1/repair/json` | `$0.002` | Strip fences/comments, fix single quotes, trailing commas, Python literals & truncation |
-| `parse_vn_einvoice_xml` | `POST /v1/vn/einvoice-xml` | `$0.005` | Vietnamese TT78 / NĐ123 XML parser, mod-11 MST check, totals & `<DSKy>` audit |
-
-## Quick Test
-
-```bash
-curl -s https://neonforge-edge-mcp.docdao-worker-api.workers.dev/v1/health
-curl -s https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/mcp.json
+```json
+{
+  "mcpServers": {
+    "neonforge-edge-mcp": {
+      "url": "https://neonforge-edge-mcp.docdao-worker-api.workers.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_PREPAID_KEY"
+      }
+    }
+  }
+}
 ```
 
-<a id="dev-kit"></a>
-## Self-Hosted Commercial Dev Kit (`v1.0` — `$19 USDC` Instant Delivery)
+## Live 8-Site GEO/AEO Benchmark (Zero-LLM, `POST /v1/preview/geo`)
+| Domain | Round-trip | Score | Grade | `/llms.txt` | JSON-LD | AI Crawlers |
+|---|---:|---:|---:|---|---:|---|
+| `supabase.com` | 237 ms | **100** | **A+** | Yes (967 links) | 4 valid | 7/7 allowed |
+| `vercel.com` | 461 ms | **90** | **A** | Yes (115 links) | 3 valid | partial |
+| `linear.app` | 1,190 ms | **68** | **C** | Yes (186 links) | 0 | partial |
+| `openai.com` | 252 ms | 43 | F | Missing | 0 | partial |
+| `stripe.com` | 894 ms | 33 | F* | Yes (307 links) | 0* | partial |
+| `cloudflare.com` | 362 ms | 20 | F* | Missing | 0* | 7/7 allowed |
+| `anthropic.com` | 234 ms | 20 | F* | Missing | 0* | 7/7 allowed |
+| `docs.python.org` | 589 ms | 13 | F* | Missing | 0* | partial |
 
-**[Open Storefront (`/buy-kit`)](https://neonforge-edge-mcp.docdao-worker-api.workers.dev/buy-kit)** · Instant zero-KYC fulfillment via **x402 v2 USDC** (Base `eip155:8453` or Solana, `$0`-fee Dexter facilitator) — returns `neonforge-edge-geo-kit-v1.0.zip` **plus 5,000 prepaid Edge MCP calls** (`X-Prepaid-Key`, 365 days) in the same HTTP response:
+*\*Origin HTML reads are capped at `256 KiB` on Workers Free; bot-challenge or JS-gated homepages score lower under static crawler fetches.*
 
-```bash
-curl -i -X POST https://neonforge-edge-mcp.docdao-worker-api.workers.dev/v1/kit/buy-x402
-# Returns HTTP 402 with Base/Solana USDC payment instructions ($19.00 USDC)
-# Retry with PAYMENT-SIGNATURE header -> HTTP 200 ZIP + X-Prepaid-Key
-```
-
-Prefer **Card or PayPal** right now? Run any of our 4 hosted Pay-Per-Event Actors directly on **Apify Store** (linked above).
+## RapidAPI Hub (Card / PayPal)
+- [Solana Token Risk, Whale & Polymarket Edge API](https://rapidapi.com/KinhLinh/api/solana-token-risk-whale-polymarket-edge-api)
+- [Brand Availability, Web SEO & GitHub Audit API](https://rapidapi.com/KinhLinh/api/brand-availability-web-seo-github-audit-api)
