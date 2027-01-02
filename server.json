@@ -1,18 +1,12 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.linhkinh4-hub/neonforge-x402-node",
-  "title": "NeonForge x402 Node",
-  "description": "All-in-one Solana token rug/whale/Jupiter dossiers ($0.15), web security & AI-GEO dossiers ($0.20), Polymarket spreads & DeFi/EVM intel via x402 USDC & MCP.",
-  "version": "2.5.0",
-  "websiteUrl": "https://neonforge-x402-node.onrender.com",
-  "repository": {
-    "url": "https://github.com/linhkinh4-hub/neonforge-x402-node",
-    "source": "github"
-  },
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.linhkinh4-hub/neonforge-edge-mcp",
+  "description": "Zero-LLM sub-millisecond Cloudflare TypeScript Edge MCP & x402 v2 gateway: GEO/AEO AI-crawler audit, Email DNS/MX/SPF/DMARC verify, dirty JSON repair, and Vietnamese TT78 e-invoice XML validator.",
+  "version": "2.0.0",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://neonforge-x402-node.onrender.com/mcp"
+      "url": "https://neonforge-edge-mcp.docdao-worker-api.workers.dev/mcp"
     }
   ]
 }
