@@ -1,0 +1,62 @@
+{
+  "name": "NeonForge - Multi-ATS Live Jobs Monitor (Greenhouse/Ashby/Lever)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{"field": "hours", "hoursInterval": 24}]
+        }
+      },
+      "id": "daily-trigger",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rational_folder~multi-ats-live-jobs-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\"ashby:linear\", \"greenhouse:cloudflare\", \"lever:plaid\"],\n  \"maxJobsPerCompany\": 25,\n  \"keywords\": [\"engineer\", \"python\", \"typescript\"]\n}",
+        "options": {}
+      },
+      "id": "apify-ats-scraper",
+      "name": "Fetch Live ATS Jobs ($0.001/job)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { company: i.json.company || i.json.board, title: i.json.title, location: i.json.location, url: i.json.url || i.json.apply_url } }));"
+      },
+      "id": "normalize-jobs",
+      "name": "Normalize Job Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [780, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule Trigger": {
+      "main": [[{"node": "Fetch Live ATS Jobs ($0.001/job)", "type": "main", "index": 0}]]
+    },
+    "Fetch Live ATS Jobs ($0.001/job)": {
+      "main": [[{"node": "Normalize Job Rows", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "tags": [{"name": "recruiting"}, {"name": "ats"}, {"name": "apify"}]
+}
