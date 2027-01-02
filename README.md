@@ -37,6 +37,14 @@ curl -s https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/mcp
 ```
 
 <a id="dev-kit"></a>
-## Self-Hosted Commercial Dev Kit (`v1.0`)
+## Self-Hosted Commercial Dev Kit (`v1.0` — `$19` One-Time)
 
-Includes the full TypeScript Cloudflare Worker, zero-LLM Python bulk GEO/AEO CLI, x402 v2 + HMAC prepaid auth rail, and pre-submit secret scanner (`gitleaks`-clean, MIT license).
+**[Buy on Polar.sh ($19 — Instant License Key + Auto-Download)](https://buy.polar.sh/polar_cl_KyFk2l7fWnZ6FPs3qp4NNIZ85AKXuszkqw2273b8JLK)**
+
+Includes the full TypeScript Cloudflare Worker (`<1.3ms` p99 CPU), zero-LLM Python bulk GEO/AEO CLI, x402 v2 + HMAC/Polar License Key auth rail, and pre-submit secret scanner (`gitleaks`-clean, MIT commercial license).
+
+After purchase, Polar issues a `NEON-` license key automatically. Download the kit ZIP immediately with:
+```bash
+curl -L -o neonforge-edge-geo-kit-v1.0.zip \
+  "https://neonforge-edge-mcp.docdao-worker-api.workers.dev/v1/kit/download?key=YOUR_NEON_LICENSE_KEY"
+```
