@@ -37,14 +37,14 @@ curl -s https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/mcp
 ```
 
 <a id="dev-kit"></a>
-## Self-Hosted Commercial Dev Kit (`v1.0` — `$19` One-Time)
+## Self-Hosted Commercial Dev Kit (`v1.0` — `$19 USDC` Instant Delivery)
 
-**[Buy on Polar.sh ($19 — Instant License Key + Auto-Download)](https://buy.polar.sh/polar_cl_KyFk2l7fWnZ6FPs3qp4NNIZ85AKXuszkqw2273b8JLK)**
+**[Open Storefront (`/buy-kit`)](https://neonforge-edge-mcp.docdao-worker-api.workers.dev/buy-kit)** · Instant zero-KYC fulfillment via **x402 v2 USDC** (Base `eip155:8453` or Solana, `$0`-fee Dexter facilitator) — returns `neonforge-edge-geo-kit-v1.0.zip` **plus 5,000 prepaid Edge MCP calls** (`X-Prepaid-Key`, 365 days) in the same HTTP response:
 
-Includes the full TypeScript Cloudflare Worker (`<1.3ms` p99 CPU), zero-LLM Python bulk GEO/AEO CLI, x402 v2 + HMAC/Polar License Key auth rail, and pre-submit secret scanner (`gitleaks`-clean, MIT commercial license).
-
-After purchase, Polar issues a `NEON-` license key automatically. Download the kit ZIP immediately with:
 ```bash
-curl -L -o neonforge-edge-geo-kit-v1.0.zip \
-  "https://neonforge-edge-mcp.docdao-worker-api.workers.dev/v1/kit/download?key=YOUR_NEON_LICENSE_KEY"
+curl -i -X POST https://neonforge-edge-mcp.docdao-worker-api.workers.dev/v1/kit/buy-x402
+# Returns HTTP 402 with Base/Solana USDC payment instructions ($19.00 USDC)
+# Retry with PAYMENT-SIGNATURE header -> HTTP 200 ZIP + X-Prepaid-Key
 ```
+
+Prefer **Card or PayPal** right now? Run any of our 4 hosted Pay-Per-Event Actors directly on **Apify Store** (linked above).
