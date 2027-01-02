@@ -6,9 +6,11 @@
 Deterministic, **zero-LLM** developer utilities running at `<1.2 ms p99` CPU on **Cloudflare Workers Free** (`x402 v2` + Streamable HTTP `MCP` + `Google A2A v1.0`), paired with **free browser tools (`100/100 Grade A+` self-score)**, **ready-to-import n8n workflows**, and **Pay-Per-Event Apify Store Actors**.
 
 ## Live Products & Free Tools
+- **Buy Full Dev Kit ($19 · Card / PayPal · Payhip):** https://payhip.com/b/0hGem
+- **RapidAPI Hub (5 Live Edge REST Endpoints):** https://rapidapi.com/KinhLinh/api/neonforge-edge-utils
 - **Free 1-Click GEO/AEO & `llms.txt` Grader (`100/100 A+`):** https://geo-llms-grader.pages.dev/
 - **Free VN TT78 E-Invoice XML Checker (`100/100 A+`, client-side):** https://vn-einvoice-xml.pages.dev/
-- **Cloudflare Edge MCP Storefront (`$19 USDC` Dev Kit + Apify links):** https://neonforge-edge-mcp.docdao-worker-api.workers.dev/buy-kit
+- **Cloudflare Edge MCP Storefront (`$19 USDC` x402 + Apify + RapidAPI):** https://neonforge-edge-mcp.docdao-worker-api.workers.dev/buy-kit
 - **Streamable HTTP MCP Endpoint:** `https://neonforge-edge-mcp.docdao-worker-api.workers.dev/mcp`
 - **Discovery Manifests:** [`/.well-known/mcp.json`](https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/mcp.json) · [`/.well-known/agent-card.json`](https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/agent-card.json) · [`/.well-known/x402`](https://neonforge-edge-mcp.docdao-worker-api.workers.dev/.well-known/x402)
 - **Glama MCP Server & Connector:** [Server](https://glama.ai/mcp/servers/linhkinh4-hub/neonforge-x402-node) · [Connector](https://glama.ai/mcp/connectors/com.onrender.neonforge-x402-node/neon-forge-x402-node)
