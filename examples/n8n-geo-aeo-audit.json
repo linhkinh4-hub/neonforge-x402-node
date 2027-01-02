@@ -1,0 +1,66 @@
+{
+  "name": "NeonForge - Bulk GEO/AEO & llms.txt Audit (Apify + Slack/Sheet)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual or Schedule Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rational_folder~geo-aeo-ai-crawler-auditor/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"urls\": [\"https://supabase.com\", \"https://linear.app\", \"https://example.com\"],\n  \"checkRobotsTxt\": true,\n  \"checkLlmsTxt\": true,\n  \"checkSchemaJsonLd\": true\n}",
+        "options": {}
+      },
+      "id": "apify-geo-audit",
+      "name": "Run GEO/AEO Bulk Auditor ($0.004/URL)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.geo_aeo_score }}",
+              "operation": "smaller",
+              "value2": 80
+            }
+          ]
+        }
+      },
+      "id": "filter-low-score",
+      "name": "Flag Sites Below 80 (Grade B)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Manual or Schedule Trigger": {
+      "main": [[{"node": "Run GEO/AEO Bulk Auditor ($0.004/URL)", "type": "main", "index": 0}]]
+    },
+    "Run GEO/AEO Bulk Auditor ($0.004/URL)": {
+      "main": [[{"node": "Flag Sites Below 80 (Grade B)", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "tags": [{"name": "geo-seo"}, {"name": "apify"}, {"name": "zero-llm"}]
+}
