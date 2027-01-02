@@ -66,6 +66,8 @@ Deterministic, **zero-LLM** developer utilities running at `<1.2 ms p99` CPU on 
 
 *\*Origin HTML reads are capped at `256 KiB` on Workers Free; bot-challenge or JS-gated homepages score lower under static crawler fetches.*
 
-## RapidAPI Hub (Card / PayPal)
+## RapidAPI Hub (Card / PayPal) & Technical Write-ups
 - [Solana Token Risk, Whale & Polymarket Edge API](https://rapidapi.com/KinhLinh/api/solana-token-risk-whale-polymarket-edge-api)
 - [Brand Availability, Web SEO & GitHub Audit API](https://rapidapi.com/KinhLinh/api/brand-availability-web-seo-github-audit-api)
+- [Dev.to: Building a `<1.2ms` Zero-LLM GEO/AEO & `llms.txt` Auditor on Cloudflare Workers](https://dev.to/linhkinh4hub/building-a-12ms-zero-llm-geoaeo-llmstxt-auditor-on-cloudflare-workers-3kk0)
+- [Dev.to: 3 Zero-LLM n8n Workflows Below `$0.005/Item`](https://dev.to/linhkinh4hub/3-zero-llm-n8n-workflows-that-cut-scraping-rag-bills-below-0005item-593f)
