@@ -15,10 +15,10 @@ Sub-millisecond **0-LLM** developer & AI-agent infrastructure running live on **
 
 ## Live Apify Cloud Actors (`rational_folder`)
 
-1. **GEO / AEO, AI-Crawler & `llms.txt` Bulk Auditor** — https://console.apify.com/actors/LJEpwaYIwljFQK0Kr
-2. **Multi-ATS Live Jobs Scraper (Greenhouse, Ashby, Lever, SmartRecruiters)** — https://console.apify.com/actors/xgcTq8bKnoKO2OKkS
-3. **Bulk Email & DNS Verifier (MX, SPF, DMARC, Disposable, Typos)** — https://console.apify.com/actors/BCjWByPfQW62ltVts
-4. **PDF to Clean RAG Markdown & JSON Extractor** — https://console.apify.com/actors/OxwHR9WiML7olQXaF
+1. **GEO / AEO, AI-Crawler & `llms.txt` Bulk Auditor** — https://apify.com/rational_folder/geo-aeo-ai-crawler-auditor
+2. **Multi-ATS Live Jobs Scraper (Greenhouse, Ashby, Lever, SmartRecruiters)** — https://apify.com/rational_folder/multi-ats-live-jobs-scraper
+3. **Bulk Email & DNS Verifier (MX, SPF, DMARC, Disposable, Typos)** — https://apify.com/rational_folder/email-dns-mx-dmarc-verifier
+4. **PDF to Clean RAG Markdown & JSON Extractor** — https://apify.com/rational_folder/pdf-to-rag-markdown-extractor
 
 ## 4 Edge MCP Tools (x402 v2 USDC or Stateless HMAC Prepaid Key)
 
