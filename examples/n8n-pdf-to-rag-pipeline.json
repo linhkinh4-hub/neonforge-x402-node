@@ -1,0 +1,58 @@
+{
+  "name": "NeonForge - PDF URL to Clean RAG Markdown Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Webhook or Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rational_folder~pdf-to-rag-markdown-extractor/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"urls\": [\"https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf\"],\n  \"includeChunks\": true,\n  \"chunkSizeChars\": 1200,\n  \"chunkOverlapChars\": 150\n}",
+        "options": {}
+      },
+      "id": "apify-pdf-rag",
+      "name": "Extract PDF to RAG Markdown ($0.005/PDF)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = []; for (const row of $input.all()) { const chunks = row.json.chunks || [row.json.markdown || '']; chunks.forEach((c, idx) => items.push({ json: { source: row.json.url, chunk_index: idx, text: typeof c === 'string' ? c : c.text } })); } return items;"
+      },
+      "id": "split-rag-chunks",
+      "name": "Split Chunks for Vector Store",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [780, 300]
+    }
+  ],
+  "connections": {
+    "Webhook or Manual Trigger": {
+      "main": [[{"node": "Extract PDF to RAG Markdown ($0.005/PDF)", "type": "main", "index": 0}]]
+    },
+    "Extract PDF to RAG Markdown ($0.005/PDF)": {
+      "main": [[{"node": "Split Chunks for Vector Store", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "tags": [{"name": "rag"}, {"name": "pdf"}, {"name": "apify"}]
+}
